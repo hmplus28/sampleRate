@@ -9,7 +9,7 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -19,12 +19,12 @@
 
         <!-- ضبط در طول آزمایش نباید با چرخش صفحه قطع شود -->
         <activity
-            android:name=".ExperimentActivity"
+            android:name=".ui.ExperimentActivity"
             android:exported="false"
             android:screenOrientation="portrait"/>
 
-        <activity android:name=".DeviceInfoActivity" android:exported="false"/>
-        <activity android:name=".ReportsActivity" android:exported="false"/>
+        <activity android:name=".ui.DeviceInfoActivity" android:exported="false"/>
+        <activity android:name=".ui.ReportsActivity" android:exported="false"/>
 
         <provider
             android:name=".util.ShareProvider"
