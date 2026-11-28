@@ -25,13 +25,24 @@ import kotlin.math.max
  *    گرفته می‌شود، سپس هر صفحه با مقیاس 1/pxPerPt روی بوم PdfDocument کشیده می‌شود.
  *  - WebView روی لایه نرم (SOFTWARE) و خارج از دید رندر می‌شود تا draw به Canvas
  *    همیشه کامل و صحیح انجام شود.
+ *
+ *  مهم برای پاسخ‌گویی UI:
+ *  - ترسیم صفحات «صفحه‌به‌صفحه» و به‌صورت غیرهمزمان (هر صفحه در یک post جدا از
+ *    Main Looper) انجام می‌شود تا بین صفحات، رابط کاربری فرصت رفرش داشته باشد و
+ *    برنامه هنگ نکند (مشکل نسخه‌های قبلی که همهٔ صفحات در یک فریم کشیده می‌شدند).
+ *  - پیشرفت تولید با onProgress(done, total) به فراخواننده گزارش می‌شود.
  */
 class WebViewPdfRenderer(private val activity: Activity) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    /** رندر HTML به PDF؛ callback روی main thread فراخوانی می‌شود. */
-    fun render(html: String, outFile: File, onDone: (Boolean, String?) -> Unit) {
+    /** رندر HTML به PDF؛ onProgress(done,total) و onDone روی main thread صدا زده می‌شوند. */
+    fun render(
+        html: String,
+        outFile: File,
+        onProgress: (Int, Int) -> Unit,
+        onDone: (Boolean, String?) -> Unit
+    ) {
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val webView = WebView(activity)
         webView.settings.javaScriptEnabled = false
@@ -51,7 +62,7 @@ class WebViewPdfRenderer(private val activity: Activity) {
                         onDone(false, "فعالیت در حال بستن است؛ PDF تولید نشد")
                         return@postDelayed
                     }
-                    doRender(view, outFile, onDone, content)
+                    doRender(view, outFile, onProgress, onDone, content)
                 }, 450)
             }
         }
@@ -60,7 +71,30 @@ class WebViewPdfRenderer(private val activity: Activity) {
         webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
     }
 
-    private fun doRender(view: WebView, outFile: File, onDone: (Boolean, String?) -> Unit, content: ViewGroup) {
+    /** حالت موقت رندر برای اجرای صفحه‌به‌صفحهٔ غیرهمزمان */
+    private inner class RenderState(
+        val view: WebView,
+        val outFile: File,
+        val content: ViewGroup,
+        val onProgress: (Int, Int) -> Unit,
+        val onDone: (Boolean, String?) -> Unit,
+        val doc: PdfDocument,
+        val pages: Int,
+        val pageHpx: Int,
+        val pageWpx: Int,
+        val pxPerPt: Float
+    ) {
+        var finished = false
+    }
+
+    private fun doRender(
+        view: WebView,
+        outFile: File,
+        onProgress: (Int, Int) -> Unit,
+        onDone: (Boolean, String?) -> Unit,
+        content: ViewGroup
+    ) {
+        var state: RenderState? = null
         try {
             val d = activity.resources.displayMetrics.density
             val pxPerPt = max(0.75f, d / 72f)
@@ -75,26 +109,57 @@ class WebViewPdfRenderer(private val activity: Activity) {
             view.layout(0, 0, pageWpx, contentH)
 
             val pages = ceil(contentH.toDouble() / pageHpx).toInt().coerceIn(1, 200)
-            val doc = PdfDocument()
-            for (i in 0 until pages) {
-                val page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, i + 1).create())
-                val canvas = page.canvas
-                canvas.save()
-                canvas.scale(1f / pxPerPt, 1f / pxPerPt)
-                // جابه‌جایی و برش در فضای محتوا: صفحه i فقط پیکسل‌های [i*pageHpx, (i+1)*pageHpx) را می‌بیند
-                canvas.translate(0f, -(i * pageHpx).toFloat())
-                canvas.clipRect(0f, (i * pageHpx).toFloat(), pageWpx.toFloat(), ((i + 1) * pageHpx).toFloat())
-                view.draw(canvas)
-                canvas.restore()
-                doc.finishPage(page)
-            }
-            FileOutputStream(outFile).use { doc.writeTo(it) }
-            doc.close()
-            onDone(true, null)
+            state = RenderState(view, outFile, content, onProgress, onDone,
+                PdfDocument(), pages, pageHpx, pageWpx, pxPerPt)
+            onProgress(0, pages)
+            drawPage(state, 0)
         } catch (t: Throwable) {
-            onDone(false, "${t.javaClass.simpleName}: ${t.message ?: "خطای ناشناخته"}")
-        } finally {
+            state?.doc?.close()
             safeRemove(content, view)
+            onDone(false, "${t.javaClass.simpleName}: ${t.message ?: "خطای ناشناخته"}")
+        }
+    }
+
+    /** ترسیم یک صفحه و سپس واگذاری Main Looper به UI قبل از صفحهٔ بعد */
+    private fun drawPage(s: RenderState, i: Int) {
+        if (s.finished) return
+        try {
+            if (activity.isFinishing || activity.isDestroyed) {
+                s.finished = true
+                s.doc.close()
+                safeRemove(s.content, s.view)
+                s.onDone(false, "فعالیت در حال بستن است؛ PDF ناقص ماند")
+                return
+            }
+            val page = s.doc.startPage(PdfDocument.PageInfo.Builder(595, 842, i + 1).create())
+            val canvas = page.canvas
+            canvas.save()
+            canvas.scale(1f / s.pxPerPt, 1f / s.pxPerPt)
+            // جابه‌جایی و برش در فضای محتوا: صفحه i فقط پیکسل‌های [i*pageHpx, (i+1)*pageHpx) را می‌بیند
+            canvas.translate(0f, -(i * s.pageHpx).toFloat())
+            canvas.clipRect(0f, (i * s.pageHpx).toFloat(), s.pageWpx.toFloat(), ((i + 1) * s.pageHpx).toFloat())
+            s.view.draw(canvas)
+            canvas.restore()
+            s.doc.finishPage(page)
+
+            s.onProgress(i + 1, s.pages)
+
+            if (i + 1 < s.pages) {
+                mainHandler.post { drawPage(s, i + 1) }
+            } else {
+                s.finished = true
+                FileOutputStream(s.outFile).use { s.doc.writeTo(it) }
+                s.doc.close()
+                safeRemove(s.content, s.view)
+                s.onDone(true, null)
+            }
+        } catch (t: Throwable) {
+            if (!s.finished) {
+                s.finished = true
+                try { s.doc.close() } catch (_: Exception) {}
+                safeRemove(s.content, s.view)
+                s.onDone(false, "${t.javaClass.simpleName}: ${t.message ?: "خطای ناشناخته"}")
+            }
         }
     }
 

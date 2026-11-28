@@ -97,10 +97,7 @@ class ExperimentOrchestrator(
         if (!cancelled()) {
             emit(ProgressEvent("سنجش محیط", "در حال بررسی قابلیت‌های ورودی و سطح صدای محیط...", null, null, 0, settings.rounds, 3, elapsed(t0), okCount, failCount, "—", "آماده‌سازی میکروفون", "—", deviceLine))
             ambientRms = session.ambientRms()
-            ambientHint = if (ambientRms.isNaN()) null
-            else if (ambientRms < 0.0008) "صدای ورودی بسیار ضعیف است. برای تحلیل کیفیت سیگنال بهتر است در محیطی با صدای معمولی آزمایش کنید؛ با این حال اندازه‌گیری نرخ نمونه‌برداری در سکوت هم معتبر است."
-            else if (ambientRms < 0.003) "صدای محیط کم است؛ در صورت امکان صحبت کردن یا صدای طبیعی معمولی به آزمایش کمک می‌کند (اجباری نیست)."
-            else null
+            ambientHint = AmbientPolicy.hint(ambientRms)
         }
 
         val activeInput = device.activeInputName
@@ -257,7 +254,10 @@ class ExperimentOrchestrator(
         )
 
         emit(ProgressEvent("پایان",
-            if (finalResult != null) "آزمایش کامل شد — عدد نهایی: ${finalResult.finalRateRounded} هرتز"
+            if (finalResult != null) {
+                val rawPart = if (finalResult.snapTargetHz > 0) " (میانگین خام دورها: ${finalResult.rawMeanText})" else ""
+                "آزمایش کامل شد — عدد نهایی: ${finalResult.finalRateRounded} هرتز$rawPart"
+            }
             else "آزمایش پایان یافت — هیچ مقدار معتبری برای عدد نهایی به دست نیامد",
             null, null, 0, 1, 100, elapsed(t0), okCount, failCount, "—", "—", "—", deviceLine))
 

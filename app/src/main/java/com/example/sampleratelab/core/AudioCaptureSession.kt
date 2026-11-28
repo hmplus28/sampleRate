@@ -199,7 +199,7 @@ class AudioCaptureSession(
      * این سنجش از تشخیص نرخ نمونه‌برداری کاملاً جدا است؛ سکوت محیط مانع
      * اندازه‌گیری نرخ نیست و فقط برای راهنمایی کاربر گزارش می‌شود.
      */
-    fun ambientRms(rate: Int = 48000, ms: Long = 600): Double {
+    fun ambientRms(rate: Int = 48000, ms: Long = 1000): Double {
         var rec: AudioRecord? = null
         return try {
             val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)

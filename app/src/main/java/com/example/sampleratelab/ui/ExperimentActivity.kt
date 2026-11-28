@@ -39,6 +39,7 @@ class ExperimentActivity : Activity() {
     private lateinit var tvDetail: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvHint: TextView
+    private lateinit var tvPdf: TextView
     private lateinit var heroCard: View
     private lateinit var tvResultModel: TextView
     private lateinit var tvResultRate: TextView
@@ -63,6 +64,7 @@ class ExperimentActivity : Activity() {
         tvDetail = findViewById(R.id.tvDetail)
         tvStatus = findViewById(R.id.tvStatus)
         tvHint = findViewById(R.id.tvHint)
+        tvPdf = findViewById(R.id.tvPdf)
         heroCard = findViewById(R.id.heroCard)
         tvResultModel = findViewById(R.id.tvResultModel)
         tvResultRate = findViewById(R.id.tvResultRate)
@@ -125,6 +127,17 @@ class ExperimentActivity : Activity() {
             }
             // ذخیره JSON/CSV بلافاصله (نتیجه ناقص ولی معتبر هم ذخیره می‌شود)
             val dir = ReportStorage.saveReport(this, report)
+            // ساخت HTML گزارش روی نخ پس‌زمینه (سنگین است؛ نباید main thread را بند بیاورد)
+            val html = try {
+                PdfReport.buildHtml(report)
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    tvPdf.visibility = View.VISIBLE
+                    tvPdf.text = "ساخت گزارش PDF ناموفق بود: ${t.javaClass.simpleName} — نتایج JSON/CSV ذخیره شده‌اند"
+                }
+                null
+            }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 finished = true
@@ -138,25 +151,46 @@ class ExperimentActivity : Activity() {
                 if (fin != null) {
                     tvResultModel.text = fin.deviceLine
                     tvResultRate.text = getString(R.string.result_rate_fmt, faNum(fin.finalRateRounded))
+                    // خط شفافیت: مقدار خام + قاعدهٔ نمایش
+                    val rawLine = if (fin.snapTargetHz > 0)
+                        "مقدار خام میانگین دورها: ${fin.rawMeanText} هرتز — همساز با نرخ استاندارد ${fin.snapTargetHz} (انحراف ${SampleRateMath.fmt(fin.snapDeviationPct, 4)}٪)"
+                    else
+                        "مقدار خام میانگین دورها: ${fin.rawMeanText} هرتز (در آستانهٔ ۰٫۱٪ نرخ استانداردی نبود)"
                     val agreementPart = if (fin.agreementPct.isNaN()) ""
                         else " — اختلاف دو روش: ${SampleRateMath.fmt(fin.agreementPct, 2)}٪"
-                    tvResultMeta.text = "میانگین ${faNum(fin.valueCount)} مقدار معتبر از ${faNum(fin.roundsCompleted)} دور خودکار — " +
+                    tvResultMeta.text = rawLine + "\n" +
+                        "میانگین ${faNum(fin.valueCount)} مقدار معتبر از ${faNum(fin.roundsCompleted)} دور خودکار — " +
                         "وضعیت: ${fin.confidenceLabel}$agreementPart\n" + getString(R.string.result_adc_note)
                     heroCard.visibility = View.VISIBLE
                     appendLog(getString(R.string.result_rate_fmt, fin.finalRateRounded.toString()))
+                    // زنجیرهٔ کامل استخراج عدد نهایی در گزارش متنی صفحه
+                    if (fin.derivationText.isNotBlank()) appendLog("زنجیرهٔ استخراج عدد نهایی:\n" + fin.derivationText)
                 } else {
                     appendLog("عدد نهایی موجود نیست: هیچ اندازه‌گیری معتبری ثبت نشد.")
                 }
-                // تولید PDF روی main thread با WebView
-                val pdfFile = File(dir, "report.pdf")
-                appendLog("در حال تولید گزارش PDF…")
-                WebViewPdfRenderer(this).render(PdfReport.buildHtml(report), pdfFile) { ok, err ->
-                    if (isFinishing || isDestroyed) return@render
-                    if (ok) {
-                        appendLog(getString(R.string.done_pdf))
-                        Toast.makeText(this, getString(R.string.done_pdf), Toast.LENGTH_SHORT).show()
-                    } else {
-                        appendLog(getString(R.string.done_no_pdf, err ?: ""))
+                // تولید PDF در پس‌زمینه با نمایش مرحله‌به‌مرحلهٔ پیشرفت
+                if (html != null) {
+                    tvPdf.visibility = View.VISIBLE
+                    tvPdf.text = getString(R.string.pdf_preparing)
+                    appendLog(getString(R.string.pdf_preparing))
+                    val pdfFile = File(dir, "report.pdf")
+                    WebViewPdfRenderer(this).render(
+                        html,
+                        pdfFile,
+                        onProgress = { done, total ->
+                            // روی main thread صدا زده می‌شود
+                            tvPdf.text = getString(R.string.pdf_page_fmt, faNum(done), faNum(total))
+                        }
+                    ) { ok, err ->
+                        if (isFinishing || isDestroyed) return@render
+                        if (ok) {
+                            tvPdf.text = getString(R.string.pdf_done_with_path, pdfFile.name)
+                            appendLog(getString(R.string.done_pdf))
+                            Toast.makeText(this, getString(R.string.done_pdf), Toast.LENGTH_SHORT).show()
+                        } else {
+                            tvPdf.text = getString(R.string.done_no_pdf, err ?: "")
+                            appendLog(getString(R.string.done_no_pdf, err ?: ""))
+                        }
                     }
                 }
             }

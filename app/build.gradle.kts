@@ -10,9 +10,9 @@ android {
     defaultConfig {
         applicationId = "com.example.sampleratelab"
         minSdk = 23
-        targetSdk = 28
-        versionCode = 4
-        versionName = "2.2"
+        targetSdk = 34
+        versionCode = 5
+        versionName = "2.3"
     }
 
     buildTypes {

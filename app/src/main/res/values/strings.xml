@@ -44,4 +44,9 @@
     <string name="result_rate_fmt">نرخ نمونه‌برداری اندازه‌گیری‌شده: %1$s هرتز</string>
     <string name="result_adc_note">این عدد نرخ جریان تحویل‌شده به برنامه است؛ نرخ خام ADC از APIهای استاندارد قابل مشاهده نیست.</string>
     <string name="round_progress_fmt">دور %1$d از %2$d</string>
+
+    <!-- تولید گزارش PDF با نمایش پیشرفت -->
+    <string name="pdf_preparing">در حال آماده‌سازی گزارش PDF… لطفاً چند لحظه صبر کنید</string>
+    <string name="pdf_page_fmt">در حال تولید PDF — صفحهٔ %1$s از %2$s</string>
+    <string name="pdf_done_with_path">گزارش PDF آماده شد: %1$s</string>
 </resources>

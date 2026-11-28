@@ -138,8 +138,12 @@ object ReportStorage {
             root.put("final", JSONObject()
                 .put("roundsCompleted", f.roundsCompleted)
                 .put("primaryRate", f.primaryRate)
-                .put("finalRateHz", d(f.finalRateHz))
+                .put("finalRateHzRaw", d(f.finalRateHz))
                 .put("finalRateRounded", f.finalRateRounded)
+                .put("snapTargetHz", f.snapTargetHz)
+                .put("snapDeviationPct", d(f.snapDeviationPct))
+                .put("perRoundValues", JSONArray(f.perRoundValues.map { SampleRateMath.fmt(it, 3) }))
+                .put("derivationText", f.derivationText)
                 .put("valueCount", f.valueCount)
                 .put("empMeanHz", d(f.empMeanHz))
                 .put("agreementPct", d(f.agreementPct))
@@ -302,7 +306,11 @@ object ReportStorage {
         sb.appendLine("# reportId,${report.id}")
         sb.appendLine("# device,${report.device.brand} ${report.device.model}")
         sb.appendLine("# rounds,${report.conditions.rounds}")
-        report.final?.let { sb.appendLine("# finalRateHz,${it.finalRateRounded}") }
+        report.final?.let {
+            sb.appendLine("# finalRateHz,${it.finalRateRounded}")
+            sb.appendLine("# finalRateHzRaw,${SampleRateMath.fmt(it.finalRateHz, 2)}")
+            if (it.snapTargetHz > 0) sb.appendLine("# snapTargetHz,${it.snapTargetHz}")
+        }
         sb.appendLine(CSV_HEADER.joinToString(","))
         for (r in report.rates) {
             for (a in r.attempts) {

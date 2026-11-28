@@ -137,6 +137,19 @@
             android:textColor="#D8E4F5" />
     </LinearLayout>
 
+    <!-- وضعیت تولید گزارش PDF (پیشرفت صفحه‌به‌صفحه) -->
+    <TextView
+        android:id="@+id/tvPdf"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_status"
+        android:padding="10dp"
+        android:textSize="13.5sp"
+        android:textStyle="bold"
+        android:textColor="@color/primary_dark"
+        android:visibility="gone" />
+
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"

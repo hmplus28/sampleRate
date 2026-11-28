@@ -141,8 +141,8 @@ data class ExperimentReport(
 data class FinalResult(
     val roundsCompleted: Int,       // تعداد دورهای خودکار اجرا‌شده
     val primaryRate: Int,           // نرخ مرجع انتخاب‌شده (مثلاً نرخ پیش‌فرض دستگاه)
-    val finalRateHz: Double,        // عدد نهایی (میانگین مقادیر معتبر دورها)
-    val finalRateRounded: Int,      // عدد نهایی گردشده به هرتز صحیح برای نمایش
+    val finalRateHz: Double,        // عدد نهایی خام (میانگین مقادیر معتبر دورها)
+    val finalRateRounded: Int,      // عدد نهایی نمایشی: نرخ استاندارد همساز‌شده یا گردشدهٔ خام
     val valueCount: Int,            // تعداد مقادیر معتبر شرکت‌کننده در میانگین
     val empMeanHz: Double,          // میانگین روش شمارش مستقل (برای مقایسه؛ NaN = موجود نیست)
     val agreementPct: Double,       // اختلاف نسبی دو روش (NaN = موجود نیست)
@@ -150,7 +150,13 @@ data class FinalResult(
     val confidenceCode: String,     // کد نتیجه‌گیری (HIGH_STREAM_CONFIDENCE و...)
     val confidenceLabel: String,    // برچسب فارسی سطح اطمینان
     val basisText: String,          // مبنای شفاف انتخاب این عدد
-    val deviceLine: String          // «Xiaomi Redmi 9T — Android 10 (API 29)»
+    val deviceLine: String,         // «Xiaomi Redmi 9T — Android 10 (API 29)»
+    // ---- زنجیرهٔ استخراج عدد نهایی (شفافیت کامل: از دورها تا عدد نمایشی) ----
+    val rawMeanText: String = "",       // نمایش متنی میانگین خام با اعشار (مثلاً "47999.4")
+    val snapTargetHz: Int = 0,          // نرخ استاندارد همساز‌شده (۰ = همسازسازی نشد)
+    val snapDeviationPct: Double = Double.NaN, // درصد انحراف میانگین خام از نرخ استاندارد
+    val perRoundValues: List<Double> = emptyList(), // مقدار هر دور معتبر (به ترتیب دور)
+    val derivationText: String = ""     // توضیح مرحله‌به‌مرحلهٔ راه رسیدن به عدد نهایی
 )
 
 /**
@@ -162,6 +168,26 @@ data class FinalResult(
  *  ۳. نرخی با بیشترین تعداد مقدار معتبر و کمترین پراکندگی
  */
 object FinalResultResolver {
+
+    /** نرخ‌های استاندارد شناخته‌شده برای قاعدهٔ نمایش عدد نهایی */
+    val STANDARD_RATES = listOf(8000, 11025, 16000, 22050, 32000, 44100, 48000, 64000, 88200, 96000)
+
+    /** آستانهٔ انحراف مجاز (درصد) برای نمایش نرخ استاندارد به‌جای مقدار خام */
+    const val SNAP_TOLERANCE_PCT = 0.1
+
+    /**
+     * قاعدهٔ نمایش عدد نهایی:
+     * اگر میانگین خام در محدودهٔ tolerancePct از یکی از نرخ‌های استاندارد باشد،
+     * همان نرخ استاندارد به‌عنوان عدد نمایشی برگردانده می‌شود؛ وگرنه null
+     * (و عدد نمایشی همان گردشدهٔ خام خواهد بود). مقدار خام هرگز حذف نمی‌شود
+     * و همراه با درصد انحراف در زنجیرهٔ استخراج گزارش می‌شود.
+     */
+    fun snapToStandardRate(raw: Double, tolerancePct: Double = SNAP_TOLERANCE_PCT): Int? {
+        if (raw.isNaN() || raw.isInfinite() || raw <= 0.0) return null
+        val best = STANDARD_RATES.minByOrNull { kotlin.math.abs(it - raw) } ?: return null
+        val devPct = 100.0 * kotlin.math.abs(raw - best) / best
+        return if (devPct <= tolerancePct) best else null
+    }
 
     fun choosePrimary(rates: List<RateSummary>, defaultCaptureRate: Int): RateSummary? {
         val candidates = rates.filter { it.tsStats != null || it.empStats != null }
@@ -187,6 +213,30 @@ object FinalResultResolver {
         if (ts == null && emp == null) return null
         val mean = ts?.mean ?: emp!!.mean
         val cv = ts?.cvPct ?: emp!!.cvPct
+
+        // ---- قاعدهٔ نمایش: همسازسازی با نرخ استاندارد + حفظ صریح مقدار خام ----
+        val snap = snapToStandardRate(mean)
+        val headline = snap ?: Math.round(mean).toInt()
+        val rawMeanText = SampleRateMath.fmt(mean, 1)
+
+        // مقادیر هر دور از تلاش‌های معتبر (برای نمایش زنجیره)
+        val perRound = chosen.attempts
+            .filter { it.valid && !it.timestampFs.isNaN() }
+            .sortedBy { it.attemptNo }
+            .map { it.timestampFs }
+
+        val derivation = buildDerivationText(
+            chosen = chosen,
+            perRound = perRound,
+            mean = mean,
+            rawMeanText = rawMeanText,
+            ts = ts,
+            emp = emp,
+            snap = snap,
+            headline = headline,
+            rounds = rounds
+        )
+
         val basis = buildString {
             append("میانگین ")
             append(ts?.count ?: emp!!.count)
@@ -194,6 +244,8 @@ object FinalResultResolver {
             append(rounds)
             append(" دور اندازه‌گیری خودکار برای نرخ درخواستی ")
             append(chosen.requestedRate)
+            append(" هرتز — میانگین خام ")
+            append(SampleRateMath.fmt(mean, 1))
             append(" هرتز (")
             append(if (ts != null) "مبنای رگرسیون AudioTimestamp" else "مبنای شمارش مستقل نمونه‌ها")
             if (device.defaultCaptureRate == chosen.requestedRate) {
@@ -205,7 +257,7 @@ object FinalResultResolver {
             roundsCompleted = rounds,
             primaryRate = chosen.requestedRate,
             finalRateHz = mean,
-            finalRateRounded = Math.round(mean).toInt(),
+            finalRateRounded = headline,
             valueCount = ts?.count ?: emp!!.count,
             empMeanHz = emp?.mean ?: Double.NaN,
             agreementPct = chosen.agreementPct,
@@ -213,8 +265,85 @@ object FinalResultResolver {
             confidenceCode = conclusion.code,
             confidenceLabel = conclusion.label,
             basisText = basis,
-            deviceLine = "${device.brand} ${device.model} — Android ${device.androidVersion} (API ${device.apiLevel})"
+            deviceLine = "${device.brand} ${device.model} — Android ${device.androidVersion} (API ${device.apiLevel})",
+            rawMeanText = rawMeanText,
+            snapTargetHz = snap ?: 0,
+            snapDeviationPct = if (snap != null)
+                SampleRateMath.deviationPercent(mean, snap.toDouble()).let { if (it.isNaN()) Double.NaN else kotlin.math.abs(it) }
+            else Double.NaN,
+            perRoundValues = perRound,
+            derivationText = derivation
         )
+    }
+
+    /**
+     * ساخت متن زنجیرهٔ استخراج عدد نهایی — مرحله‌به‌مرحله و قابل استناد:
+     * از روش اندازه‌گیری، مقادیر تک‌تک دورها، میانگین و آماره‌ها،
+     * تا قاعدهٔ نمایش و مقایسه با روش دوم.
+     */
+    private fun buildDerivationText(
+        chosen: RateSummary,
+        perRound: List<Double>,
+        mean: Double,
+        rawMeanText: String,
+        ts: Statistics.Summary?,
+        emp: Statistics.Summary?,
+        snap: Int?,
+        headline: Int,
+        rounds: Int
+    ): String = buildString {
+        val mainMethod = if (ts != null)
+            "رگرسیون خطی روی جفت‌های AudioTimestamp — Fs = ΔFrame / ΔTime؛ هر دور یک مقدار مستقل می‌دهد"
+        else
+            "شمارش مستقل نمونه‌ها نسبت به زمان ساعت سیستم — Fs = تعداد فریم / مدت زمان"
+        append("مرحله ۱ — روش اصلی: ").append(mainMethod).append('\n')
+
+        append("مرحله ۲ — مقادیر دورهای معتبر: ")
+        if (perRound.isEmpty()) {
+            append("مقادیر دورها مستقیماً در دسترس نیست؛ تجمیع در آماره‌ها انجام شده (n=")
+            append(ts?.count ?: emp!!.count).append(")")
+        } else {
+            perRound.forEachIndexed { i, v ->
+                if (i > 0) append(" · ")
+                append("دور ").append(i + 1).append(": ").append(SampleRateMath.fmt(v, 2)).append(" هرتز")
+            }
+        }
+        append('\n')
+
+        append("مرحله ۳ — میانگین دورها: ").append(rawMeanText).append(" هرتز")
+        val statsForCi = ts ?: emp
+        if (statsForCi != null) {
+            append(" (n=").append(statsForCi.count)
+            append("، CV=").append(SampleRateMath.fmt(statsForCi.cvPct, 3)).append("٪")
+            append("، فاصله اطمینان ۹۵٪: [").append(SampleRateMath.fmt(statsForCi.ci95Low, 2))
+            append(" , ").append(SampleRateMath.fmt(statsForCi.ci95High, 2)).append("])")
+        }
+        append('\n')
+
+        append("مرحله ۴ — قاعدهٔ نمایش: ")
+        if (snap != null) {
+            append("نزدیک‌ترین نرخ استاندارد ").append(snap)
+            append(" است و انحراف مقدار خام از آن ")
+            append(SampleRateMath.fmt(100.0 * kotlin.math.abs(mean - snap) / snap, 4))
+            append("٪ ≤ آستانهٔ ").append(SNAP_TOLERANCE_PCT).append("٪ است")
+            append(" → عدد نهایی نمایشی: ").append(snap).append(" هرتز")
+        } else {
+            append("مقدار خام در محدودهٔ ").append(SNAP_TOLERANCE_PCT)
+            append("٪ هیچ نرخ استانداردی قرار نمی‌گیرد → نمایش گردشدهٔ خام: ")
+            append(headline).append(" هرتز")
+        }
+        append('\n')
+
+        append("مرحله ۵ — مقایسه با روش دوم: ")
+        if (ts != null && emp != null) {
+            append("میانگین شمارش نمونه‌ها: ").append(SampleRateMath.fmt(emp.mean, 1))
+            append(" هرتز — اختلاف دو روش: ").append(SampleRateMath.fmt(chosen.agreementPct, 3)).append("٪")
+        } else {
+            append("روش دوم در این اجرا دادهٔ معتبر نداشت")
+        }
+        append('\n')
+
+        append("توجه: این عدد نرخ جریان تحویل‌شده به اپلیکیشن است؛ نرخ خام ADC از APIهای استاندارد قابل مشاهده نیست.")
     }
 }
 

@@ -78,12 +78,16 @@ object PdfReport {
         val hero = r.final?.let { f ->
             val agreementPart = if (f.agreementPct.isNaN()) "" else " · اختلاف دو روش: ${SampleRateMath.fmt(f.agreementPct, 2)}٪"
             val cvPart = if (f.cvPct.isNaN()) "" else " · CV: ${SampleRateMath.fmt(f.cvPct, 2)}٪"
+            val rawPart = if (f.snapTargetHz > 0)
+                "مقدار خام میانگین دورها: ${f.rawMeanText} هرتز — با قاعدهٔ همسازسازی (انحراف ${SampleRateMath.fmt(f.snapDeviationPct, 4)}٪ ≤ ۰٫۱٪) به نرخ استاندارد ${f.snapTargetHz} نمایش داده می‌شود"
+            else
+                "مقدار خام میانگین دورها: ${f.rawMeanText} هرتز — در آستانهٔ ۰٫۱٪ هیچ نرخ استانداردی نبود و گردشدهٔ خام نمایش داده می‌شود"
             """
 <div style="background:linear-gradient(90deg,#1a5fb4,#123e7c); color:#ffffff; border-radius:10px; padding:14px 18px; margin:10px 0 14px 0;">
   <div style="font-size:11px; opacity:.92;">نتیجهٔ نهایی — گوشی شما</div>
   <div style="font-size:16px; font-weight:800; margin-top:3px;">${esc(f.deviceLine)}</div>
   <div style="font-size:23px; font-weight:900; margin-top:5px;">نرخ نمونه‌برداری اندازه‌گیری‌شده: ${f.finalRateRounded} هرتز</div>
-  <div style="font-size:11px; opacity:.92; margin-top:5px;">میانگین ${f.valueCount} مقدار معتبر از ${f.roundsCompleted} دور اندازه‌گیری خودکار$agreementPart$cvPart · وضعیت: ${esc(f.confidenceLabel)}<br/>این عدد نرخ جریان تحویل‌شده به برنامه است؛ نرخ خام ADC از APIهای استاندارد قابل مشاهده نیست.</div>
+  <div style="font-size:11px; opacity:.92; margin-top:5px;">${esc(rawPart)}<br/>میانگین ${f.valueCount} مقدار معتبر از ${f.roundsCompleted} دور اندازه‌گیری خودکار$agreementPart$cvPart · وضعیت: ${esc(f.confidenceLabel)}<br/>این عدد نرخ جریان تحویل‌شده به برنامه است؛ نرخ خام ADC از APIهای استاندارد قابل مشاهده نیست. جزئیات کامل محاسبه در بخش «زنجیرهٔ استخراج عدد نهایی» آمده است.</div>
 </div>
 """
         } ?: ""
@@ -119,14 +123,10 @@ $hero
 
     private fun sectionConditions(r: ExperimentReport): String {
         val c = r.conditions
+        val dbFs = AmbientPolicy.rmsToDbFs(c.ambientRms)
         val ambient = if (c.ambientRms.isNaN()) "نامشخص / در دسترس نیست"
-        else SampleRateMath.fmt(c.ambientRms, 5) + " (RMS نرمال‌شده)"
-        val ambTxt = when {
-            c.ambientRms.isNaN() -> ""
-            c.ambientRms < 0.0008 -> " — محیط بسیار ساکت"
-            c.ambientRms < 0.003 -> " — محیط کم‌صدا"
-            else -> " — محیط با صدای معمولی"
-        }
+        else SampleRateMath.fmt(c.ambientRms, 5) + " (RMS نرمال‌شده ≈ " + SampleRateMath.fmt(dbFs, 1) + " dBFS)"
+        val ambTxt = if (c.ambientRms.isNaN()) "" else " — ${AmbientPolicy.levelLabel(c.ambientRms)}"
         return """
 <h2><span class='secnum'>۲</span> شرایط آزمایش</h2>
 <table class="kv">
@@ -312,7 +312,17 @@ $hero
             "UNSTABLE", "NO_STREAM" -> "warn"
             else -> "note"
         }
-        return """
+        // زنجیرهٔ استخراج عدد نهایی — چطور از دورهای خام به عدد نمایشی رسیدیم
+        val derivation = r.final?.derivationText?.takeIf { it.isNotBlank() }?.let { d ->
+            """
+<h2><span class='secnum'>۸</span> زنجیرهٔ استخراج عدد نهایی — چطور این عدد به دست آمد؟</h2>
+<div class="box" style="font-size:12px; line-height:1.9;">
+${d.split("\n").joinToString("<br/>") { esc(it) }}
+</div>
+<div class="note">هدف این بخش این است که هر عدد نمایش‌داده‌شده قابل ردیابی باشد: از مقادیر خام هر دور، تا میانگین و آماره‌ها، تا قاعدهٔ نمایش عدد نهایی. هیچ عددی بدون ذکر مبدأ گزارش نمی‌شود.</div>
+"""
+        } ?: ""
+        val conclusionBlock = """
 <h2><span class='secnum'>۷</span> نتیجه‌گیری</h2>
 <div class="$cls">
   <p><b>وضعیت: ${esc(c.label)}</b></p>
@@ -320,6 +330,7 @@ $hero
   <p class="small">${esc(c.adcNote)}</p>
 </div>
 """
+        return conclusionBlock + derivation
     }
 
     private fun footer(r: ExperimentReport): String = """
