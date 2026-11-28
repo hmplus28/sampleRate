@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<title>راهنمای ساده — Sample Rate Lab</title>
+<link rel="stylesheet" href="fonts.css"/>
+<style>
+
+@page { size: 720px 1020px; margin: 0; }
+
+:root {
+  --c-primary: #1a5fb4;
+  --c-primary-d: #123e7c;
+  --c-primary-l: #5b8dc9;
+  --c-bg: #f5f8fc;
+  --c-card: #edf2f9;
+  --c-border: #c9d6e8;
+  --c-text: #1c2430;
+  --c-muted: #5a6572;
+  --c-green-d: #1d6b45;
+  --c-green-bg: #eef7f1;
+  --c-green-border: #a9d3bd;
+}
+
+html, body {
+  margin: 0; padding: 0;
+  width: 720px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: 'Vazirmatn', 'DejaVu Sans', sans-serif;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+@media screen {
+  html { height: auto; display: flex; justify-content: center; background: #dfe6ef; }
+  body { transform-origin: top center; margin: 20px auto; box-shadow: 0 4px 30px rgba(18,62,124,.18); }
+}
+
+p, td, li { line-height: 1.9; text-align: justify; }
+
+/* ---------- جلد ---------- */
+.cover {
+  width: 720px; height: 1020px;
+  box-sizing: border-box;
+  break-after: page;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, var(--c-bg) 62%, #e9eff7 100%);
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 56px 60px;
+  position: relative;
+}
+.cover .deco-top { position:absolute; top:0; right:0; width:100%; height:10px; background:linear-gradient(90deg, var(--c-primary), var(--c-primary-l)); }
+.cover .deco-circle { position:absolute; top:64px; left:48px; width:150px; height:150px; border-radius:50%; border:2px solid var(--c-border); opacity:.55; }
+.cover .deco-circle-inner { position:absolute; top:89px; left:73px; width:100px; height:100px; border-radius:50%; border:2px solid var(--c-border); opacity:.35; }
+.cover .uni { text-align:center; margin-bottom:24px; }
+.cover .uni img { height:116px; max-width:100%; object-fit:contain; }
+.cover .uni-name { margin-top:8px; font-size:14px; font-weight:700; color:var(--c-primary-d); letter-spacing:.2px; }
+.cover .tag {
+  display:inline-block; margin:30px auto 0 auto; padding:6px 18px;
+  background:var(--c-green-d); color:#fff; border-radius:999px; font-size:12.5px; font-weight:600;
+}
+.cover .title { margin-top:20px; text-align:center; font-size:38px; font-weight:900; color:var(--c-primary-d); line-height:1.5; }
+.cover .subtitle { margin-top:12px; text-align:center; font-size:16px; color:var(--c-muted); line-height:1.95; }
+.cover .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:24px; max-width:100%; }
+.cover .chip { padding:5px 14px; background:#fff; border:1px solid var(--c-border); border-radius:999px; font-size:12px; color:var(--c-primary-d); flex:0 1 auto; min-width:80px; text-align:center; }
+.cover .meta-card {
+  margin:36px auto 0 auto; width:100%; background:#fff; border:1px solid var(--c-border);
+  border-radius:14px; padding:18px 26px; box-sizing:border-box;
+  break-inside: avoid;
+}
+.cover .meta-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--c-border); font-size:14px; max-width:100%; }
+.cover .meta-row:last-child { border-bottom:none; }
+.cover .meta-row .k { color:var(--c-muted); }
+.cover .meta-row .v { color:var(--c-text); font-weight:600; }
+.cover .edition { position:absolute; bottom:44px; right:60px; left:60px; display:flex; justify-content:space-between; font-size:11.5px; color:var(--c-muted); border-top:2px solid var(--c-green-d); padding-top:18px; }
+
+/* ---------- بدنه ---------- */
+.main-content { padding: 58px 62px 44px 62px; }
+
+.chapter-header { break-after: avoid; break-inside: avoid; margin-top: 30px; }
+.chapter-header:first-child { margin-top: 0; }
+.section-tag { display:inline-block; background:var(--c-green-d); color:#fff; border-radius:6px; padding:2px 12px; font-size:12px; font-weight:600; }
+.section-title { font-size:23px; font-weight:800; color:var(--c-primary-d); margin-top:8px; }
+.chapter-header::after { content:''; display:block; height:3px; background:linear-gradient(90deg, var(--c-green-d), transparent); border-radius:2px; margin:10px 0 14px 0; }
+
+.body-text { font-size:13.8px; margin: 0 0 11px 0; }
+.body-text b { color: var(--c-primary-d); }
+
+/* جعبه قیاس (سبز) */
+.analogy {
+  break-inside: avoid;
+  background: var(--c-green-bg); border:1px solid var(--c-green-border); border-right:4px solid var(--c-green-d);
+  border-radius:10px; padding:12px 18px; margin:12px 0 14px 0; font-size:13.2px; color:#14502f;
+}
+.analogy .a-tag { display:inline-block; background:var(--c-green-d); color:#fff; border-radius:6px; padding:1px 10px; font-size:11px; font-weight:700; margin-bottom:7px; }
+
+/* جعبه مثال عددی (آبی) */
+.example {
+  break-inside: avoid;
+  background:#fff; border:1px solid var(--c-border); border-right:4px solid var(--c-primary);
+  border-radius:10px; padding:12px 18px; margin:12px 0 14px 0; font-size:13.2px;
+}
+.example .e-tag { display:inline-block; background:var(--c-primary); color:#fff; border-radius:6px; padding:1px 10px; font-size:11px; font-weight:700; margin-bottom:7px; }
+.example .e-line { direction:ltr; text-align:center; font-family:'DejaVu Sans', sans-serif; font-size:14.5px; color:var(--c-primary-d); margin:7px 0; }
+
+.card {
+  break-inside: avoid;
+  background: var(--c-card);
+  border:1px solid var(--c-border);
+  border-radius:12px; padding:14px 18px; margin-bottom:14px;
+}
+.card .card-title { font-weight:700; font-size:14px; color:var(--c-primary-d); margin-bottom:6px; }
+.card .card-body { font-size:13.2px; }
+
+.note {
+  break-inside: avoid;
+  background:#fff8e6; border:1px solid #e4c97a; border-radius:10px;
+  padding:11px 16px; margin:12px 0 14px 0; font-size:12.8px; color:#6b5310;
+}
+.warn {
+  break-inside: avoid;
+  background:#fdeeee; border:1px solid #e3a7a7; border-radius:10px;
+  padding:11px 16px; margin:12px 0 14px 0; font-size:12.8px; color:#7c2020;
+}
+
+table { width:100%; border-collapse:collapse; margin:10px 0 16px 0; font-size:12.5px; break-inside:avoid; }
+table.allow-split { break-inside:auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background:#dfe9f5; color:var(--c-primary-d); border:1px solid var(--c-border); padding:7px 9px; font-weight:700; }
+td { border:1px solid var(--c-border); padding:6px 9px; }
+tbody tr:nth-child(odd) td { background:#fff; }
+tbody tr:nth-child(even) td { background:var(--c-card); }
+td.ltr, th.ltr { direction:ltr; text-align:center; font-family:'DejaVu Sans', sans-serif; }
+
+ul.tight { margin:6px 0 12px 0; padding-right:22px; padding-left:0; }
+ul.tight li { font-size:13.2px; margin-bottom:6px; text-align: right; }
+
+.steps { margin: 12px 0 16px 0; }
+.step {
+  break-inside: avoid; display:flex; align-items:flex-start; gap:14px; max-width:100%;
+  background:#fff; border:1px solid var(--c-border); border-radius:12px;
+  padding:11px 16px; margin-bottom:10px;
+}
+.step .num {
+  flex:0 0 auto; width:34px; height:34px; border-radius:50%;
+  background:var(--c-green-d); color:#fff; font-weight:800; font-size:15px;
+  display:flex; align-items:center; justify-content:center; margin-top:2px;
+}
+.step .st-body { flex:1 1 auto; min-width:0; }
+.step .st-title { font-weight:700; font-size:13.6px; color:var(--c-primary-d); }
+.step .st-desc { font-size:12.6px; color:var(--c-muted); line-height:1.8; text-align: justify; }
+
+/* پایان */
+.ending {
+  width:720px; height:1020px; box-sizing:border-box; break-before:page; overflow:hidden;
+  background:linear-gradient(180deg,#e9eff7, #ffffff);
+  display:flex; flex-direction:column; justify-content:center; padding:70px 64px;
+  position:relative;
+}
+.ending .big { font-size:26px; font-weight:800; color:var(--c-primary-d); text-align:center; line-height:1.9; }
+.ending .sub { font-size:13.5px; color:var(--c-muted); text-align:center; margin-top:18px; line-height:2; }
+.ending .files { margin:34px auto 0 auto; width:100%; }
+.ending .files .frow { display:flex; justify-content:space-between; background:#fff; border:1px solid var(--c-border); border-radius:10px; padding:10px 18px; margin-bottom:8px; font-size:12.8px; max-width:100%; }
+.ending .files .fname { direction:ltr; font-family:'DejaVu Sans', sans-serif; color:var(--c-primary-d); text-align:right; }
+</style>
+</head>
+<body>
+
+<!-- ================= جلد ================= -->
+<div class="cover">
+  <div class="deco-top"></div>
+  <div class="deco-circle"></div>
+  <div class="deco-circle-inner"></div>
+  <div class="uni">
+    <img src="logo_uni.png" alt="دانشگاه آزاد اسلامی واحد مشهد"/>
+    <div class="uni-name">دانشگاه آزاد اسلامی — واحد مشهد</div>
+  </div>
+  <div style="text-align:center;"><span class="tag">راهنمای سادهٔ آزمایش — مخصوص خواندنِ آسان</span></div>
+  <div class="title">نرخ نمونه‌برداری،<br/>به زبان ساده</div>
+  <div class="subtitle">کاری که برنامه Sample Rate Lab می‌کند، با قیاس‌های روزمره<br/>و مثال‌های عددیِ کوچک توضیح داده می‌شود — بدون فرمول سنگین</div>
+  <div class="chips">
+    <span class="chip">بدون فرمول پیچیده</span>
+    <span class="chip">قیاس با مبحث روزمره</span>
+    <span class="chip">مثال‌های عددی کوچک</span>
+    <span class="chip">گام‌به‌گام اجرا</span>
+  </div>
+  <div class="meta-card">
+    <div class="meta-row"><span class="k">استاد درس</span><span class="v">دکتر خلیل‌زاده</span></div>
+    <div class="meta-row"><span class="k">تهیه‌کننده</span><span class="v">حمیدرضا مهرآبادی</span></div>
+    <div class="meta-row"><span class="k">دربارهٔ این سند</span><span class="v">نسخهٔ ساده‌شده و مکمل «سند روش‌شناسی فنی»</span></div>
+    <div class="meta-row"><span class="k">تاریخ تهیه</span><span class="v">آذر ۱۴۰۵ — نوامبر ۲۰۲۶ میلادی</span></div>
+  </div>
+  <div class="edition">
+    <span>Sample Rate Lab v2.0</span>
+    <span>تمام محاسبات داخل خود گوشی — بدون ارسال داده</span>
+  </div>
+</div>
+
+<!-- ================= بدنه ================= -->
+<div class="main-content">
+
+  <!-- فصل ۱ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۱</span>
+    <div class="section-title">ماجرا فقط در سه جمله</div>
+  </div>
+  <p class="body-text"><b>جملهٔ اول:</b> میکروفون گوشی، صدا را به «عدد» تبدیل می‌کند. هر ثانیه چند هزار عدد کنار هم گذاشته می‌شود و همین عددها هستند که ضبط می‌شوند، نه خودِ صدا.</p>
+  <p class="body-text"><b>جملهٔ دوم:</b> ما می‌خواهیم بدانیم گوشی واقعاً هر ثانیه چند عدد می‌دهد. به این تعداد، «نرخ نمونه‌برداری» می‌گویند.</p>
+  <p class="body-text"><b>جملهٔ سوم:</b> برنامهٔ ما این تعداد را مثل یک دکتر واقعی می‌سنجد: می‌شمارد و بر زمان تقسیم می‌کند — و همین را با چند روشِ جداگانه چک می‌کند تا مطمئن باشد.</p>
+  <div class="analogy"><span class="a-tag">قیاس</span><br/>وقتی پزشک نبض شما را می‌گیرد، دقیقاً همین کار را می‌کند: در ۱۰ ثانیه، ضربه‌ها را می‌شمارد. مثلاً ۱۲ ضربه؛ سپس تقسیم می‌کند: <b>۱۲ ÷ ۱۰ = ۱٫۲ ضربه در ثانیه</b>، یعنی ۷۲ ضربه در دقیقه. برنامهٔ ما هم صدای محیط را می‌شمارد و تقسیم می‌کند. همین! بقیهٔ این سند فقط توضیح جزئیات همین یک کار است.</div>
+
+  <!-- فصل ۲ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۲</span>
+    <div class="section-title">صدا چطور به عدد تبدیل می‌شود؟</div>
+  </div>
+  <p class="body-text">صدای شما یک «موج» است؛ بالا و پایین می‌رود. برای این‌که کامپیوتر بتواند صدا را ذخیره کند، باید ارتفاع این موج را مرتب «عکس‌برداری» کند. هر عکس، یک عدد کوچک است که می‌گوید «در این لحظه، موج چه‌قدر بالا (یا پایین) بود». به هر یک از این عددها یک <b>«نمونه»</b> می‌گوییم.</p>
+  <p class="body-text">پس هر ثانیهٔ صدا در واقع یک ردیف طولانی از عددهاست. مثلاً وقتی می‌گوییم گوشی با نرخ <b>۴۸۰۰۰ هرتز</b> کار می‌کند، یعنی هر ثانیه ۴۸۰۰۰ عدد کنار هم گذاشته می‌شود. اینجا عددها خیلی زیاد می‌شوند، ولی منطق کار همان تقسیم سادهٔ «تعداد ÷ زمان» است.</p>
+  <div class="note"><b>«هرتز» یعنی چه؟</b> هرتز فقط یعنی «تعداد در هر ثانیه». وقتی می‌گوییم قلب ۷۲ «ضربه در دقیقه» می‌زند، در واقع داریم نرخ ضربان را می‌گوییم. وقتی می‌گوییم صدا با ۴۸۰۰۰ «هرتز» ضبط می‌شود، یعنی ۴۸۰۰۰ نمونه در هر ثانیه. هیچ راز دیگری در کار نیست.</div>
+  <div class="analogy"><span class="a-tag">قیاس</span><br/>فرض کنید از یک بازی فوتبال هر ثانیه فقط ۱۰ عکس بگیریم؛ حرکات بازیکنان «پرشی» و خشک دیده می‌شود. اگر هر ثانیه ۳۰ عکس بگیریم، حرکات روان‌تر می‌شود. ضبط صدا هم همین است: هرچه تعداد «عکس‌ها» (نمونه‌ها) در ثانیه بیشتر باشد، صدا دقیق‌تر و طبیعی‌تر بازسازی می‌شود. به همین دلیل صدا با ۴۸۰۰۰ نمونه در ثانیه از صدا با ۸۰۰۰ نمونه در ثانیه خیلی باکیفیت‌تر است.</div>
+
+  <!-- فصل ۳ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۳</span>
+    <div class="section-title">چهار عدد که نباید با هم قاطی شوند</div>
+  </div>
+  <p class="body-text">در این آزمایش با چهار «عدد نرخ» طرف هستیم و مهم‌ترین درسِ کل پروژه همین است که آن‌ها را با هم اشتباه نگیریم. یک قیاس ساده، همهٔ ماجرا را روشن می‌کند:</p>
+  <div class="analogy"><span class="a-tag">قیاس رستوران</span><br/>شما در رستوران <b>سفارش</b> می‌دهید («یک پیتزا لطفاً»)، گارسون چیزی را <b>به میز می‌آورد</b>، روی غذا یک <b>برگه</b> چسبانده که نام غذا رویش نوشته شده، و در <b>آشپزخانه</b> هم واقعاً چیزی پخته شده که شما هیچ‌وقت نمی‌توانید ببینید، چون درِ آشپزخانه بسته است. چهار چیزِ متفاوت! سفارش، غذای روی میز، برگهٔ روی غذا و پختِ واقعی آشپزخانه لزوماً یکی نیستند.</div>
+  <table>
+    <thead><tr><th style="width:14%">حرف</th><th style="width:30%">این عدد چیست؟</th><th style="width:34%">قیاس رستوران</th><th style="width:22%">برنامه چه می‌کند؟</th></tr></thead>
+    <tbody>
+      <tr><td class="ltr">A</td><td><b>نرخ درخواستی</b> — چیزی که ما از گوشی خواستیم</td><td>سفارشی که دادیم</td><td>فقط یادداشت می‌کند</td></tr>
+      <tr><td class="ltr">B</td><td><b>نرخ جریان ضبط</b> — چیزی که واقعاً به برنامه رسید</td><td>غذایی که به میز آمد</td><td><b>اندازه‌گیری می‌کند</b> (با دو روش جدا)</td></tr>
+      <tr><td class="ltr">C</td><td><b>نرخ فایل WAV</b> — عددی که روی فایل ذخیره‌شده نوشته شده</td><td>برگهٔ روی غذا</td><td>برگه را مستقیم می‌خواند (نه از حافظهٔ خودش)</td></tr>
+      <tr><td class="ltr">D</td><td><b>نرخ ADC</b> — کاری که سخت‌افزار در عمق گوشی می‌کند</td><td>پختِ واقعی داخل آشپزخانه</td><td>صادقانه می‌نویسد: «از بیرون قابل دیدن نیست»</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>چرا این تفکیک مهم است؟</b> خیلی از برنامه‌های ساده فقط عدد سفارش را نشان می‌دهند و می‌گویند «گوشی شما با این نرخ ضبط می‌کند»! در حالی که ممکن است گوشی پشت پرده با نرخ دیگری کار کرده باشد. آزمایش ما هر چهار عدد را جدا نگه می‌دارد و برای عدد B شواهد واقعی می‌سازد. دقیقاً به همین دلیل است که نتیجهٔ این آزمایش قابل دفاع دانشگاهی است.</div>
+  <div class="warn"><b>چرا عدد ADC را نمی‌گوییم؟</b> درِ «آشپزخانه» (لایهٔ سخت‌افزار و درایورها) از پشت APIهای استاندارد اندروید باز نمی‌شود. هیچ برنامه‌ای — حتی بدون روت — نمی‌تواند مستقیم ببیند ADC با چند هرتز واقعاً کار می‌کند. هر کس این عدد را از طریق نرم‌افزار عادی «گرفت»، در واقع یکی از همان عددهای A یا B یا C را به‌اشتباه جای ADC نشسته است. ما به‌جای حدس زدن، همین جمله را در گزارش می‌نویسیم و این، خودش بخشی از نتیجهٔ علمی آزمایش است.</div>
+
+  <!-- فصل ۴ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۴</span>
+    <div class="section-title">برنامه چطور اندازه می‌گیرد؟ سه روش ساده</div>
+  </div>
+  <p class="body-text">برنامه برای اینکه مطمئن شود، سه کار متفاوت می‌کند و بعد هر سه را کنار هم می‌گذارد. هیچ‌کدام فرمول پیچیده‌ای ندارند:</p>
+
+  <div class="steps">
+    <div class="step"><div class="num">۱</div><div class="st-body"><div class="st-title">پرسیدن از خود سیستم — «خودت بگو»</div><div class="st-desc">برنامه بعد از درخواست ضبط، از اندروید می‌پرسد: «با چه نرخی ضبط می‌کنی؟». سیستم جواب می‌دهد و این جواب را «نرخ اعلام‌شده» می‌نامیم. توجه: این فقط یک <b>اعلام</b> است، مثل پرسیدن از گارسون «چی پختی؟». هنوز غذا را وزن نکرده‌ایم؛ پس این عدد را اندازه‌گیری حساب نمی‌کنیم و کنارش حتماً دو روش بعدی را اجرا می‌کنیم.</div></div></div>
+    <div class="step"><div class="num">۲</div><div class="st-body"><div class="st-title">ساعتِ سیستم + پرسش‌های مکرر — روش اصلی</div><div class="st-desc">در طول ضبط، تقریباً هر یک‌دهم ثانیه یک‌بار از سیستم می‌پرسیم: «تا این لحظه چند نمونه ضبط شده؟». با کنار هم گذاشتن جواب‌ها، نرخ حساب می‌شود — مثالش در پایین آمده. به‌جای دو پرسش، ده‌ها پرسش می‌کنیم و از میان جواب‌ها یک «خطِ وسطِ بهترین» می‌کشیم؛ شیبِ همین خط، جواب نهایی ماست.</div></div></div>
+    <div class="step"><div class="num">۳</div><div class="st-body"><div class="st-title">شمارش مستقل — «خودتان بشمارید»</div><div class="st-desc">برنامه علاوه بر آن، نمونه‌هایی که واقعاً به بافر خودش رسید را خودش می‌شمارد و عدد آن‌ها را بر مدت ضبط تقسیم می‌کند. این دقیقاً مثل این است که به‌جای اعتماد به حرف گارسون، خودتان دانه‌های برنجِ بشقاب را بشمارید. اگر این دو روش با هم جور درآیند، یعنی جواب قابل اعتماد است.</div></div></div>
+  </div>
+
+  <div class="example"><span class="e-tag">مثال عددی روش ۲ — کوچک و ساده</span>
+    <div class="e-line">0.1s → 4,800 samples</div>
+    <div class="e-line">0.2s → 9,600 samples</div>
+    <p style="margin:6px 0 2px 0;">اختلاف نمونه‌ها: ۴٬۸۰۰ — اختلاف زمان: ۰٫۱ ثانیه — پس: <b>۴٬۸۰۰ ÷ ۰٫۱ = ۴۸٬۰۰۰ نمونه در هر ثانیه</b>. اگر یک پرسش اشتباه باشد، ده‌ها پرسشِ دیگر جواب را نجات می‌دهند؛ برای همین ده‌ها پرسش می‌کنیم و خطِ میانگین می‌کشیم.</p>
+  </div>
+  <div class="analogy"><span class="a-tag">قیاس «خطِ وسطِ بهترین»</span><br/>فرض کنید قد یک بچه را در طول سال ده بار اندازه بگیرید و روی کاغذ نقطه بزنید. یک اندازه‌گیری ممکن است اشتباه باشد؛ ولی وقتی از میان همهٔ نقاط یک خط صاف می‌کشیم، آن یک اشتباه دیگر روی نتیجهٔ نهایی اثر بدی نمی‌گذارد. برنامه هم همین کار را با جواب‌های پرسش‌های مکرر می‌کند. در سند فنی به این کار «رگرسیون خطی» می‌گویند — ولی کارش همین کشیدن خط وسط است، نه بیشتر.</div>
+  <div class="example"><span class="e-tag">مثال عددی روش ۳ — شمارش مستقل</span>
+    <p style="margin:4px 0 2px 0;">در یک تلاش، برنامه ۱۲۰٬۰۰۰ نمونه دریافت کرده و مدت ضبط با ساعتِ سیستم ۲٫۵ ثانیه بوده است:</p>
+    <div class="e-line">120,000 ÷ 2.5 = 48,000 samples/second</div>
+    <p style="margin:4px 0 0 0;">همین تقسیم ساده! اگر این عدد با جواب روش ۲ هم‌خوان باشد، اعتماد ما دو برابر می‌شود.</p>
+  </div>
+  <div class="card"><div class="card-title">«گرم‌کردن» چیست؟</div>
+    <div class="card-body">اولِ هر ضبط، مثل روشن‌کردن ماشین در صبح سرد است: مسیر صوتی چند دهم ثانیه اول هنوز «در حال راه‌افتادن» است و آن لحظات ممکن است جواب تقسیم ما را خراب کنند. برای همین، ۰٫۳ ثانیهٔ اول دور ریخته می‌شود و شمارش از بعد از آن شروع می‌شود. اسم فنی‌اش warm-up است؛ یعنی همان گرم‌کردن.</div>
+  </div>
+
+  <!-- فصل ۵ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۵</span>
+    <div class="section-title">دو مثال کامل با اعداد کوچک</div>
+  </div>
+  <p class="body-text">بگذارید کل آزمایش را برای یک نرخ، با دو سناریوی واقعی ببینیم. این دقیقاً همان چیزی است که در گزارش برنامه می‌بینید:</p>
+  <div class="example"><span class="e-tag">سناریوی اول — گوشی صادق</span>
+    <table style="margin:8px 0 10px 0;">
+      <thead><tr><th style="width:55%">چه چیزی</th><th style="width:45%">عدد</th></tr></thead>
+      <tbody>
+        <tr><td>A — درخواستی ما</td><td>۴۸٬۰۰۰ هرتز</td></tr>
+        <tr><td>B — اعلام سیستم</td><td>۴۸٬۰۰۰ هرتز</td></tr>
+        <tr><td>B — اندازه‌گیری روش ساعت</td><td>۴۷٬۹۹۷ هرتز</td></tr>
+        <tr><td>B — اندازه‌گیری شمارش مستقل</td><td>۴۸٬۰۰۱ هرتز</td></tr>
+        <tr><td>C — عددی که روی فایل WAV نوشته</td><td>۴۸٬۰۰۰ هرتز</td></tr>
+      </tbody>
+    </table>
+    <p style="margin:0;"><b>تفسیر:</b> همهٔ عددها تقریباً یکی‌اند و اختلاف‌ها زیر یک‌دهم درصد است. برنامه می‌نویسد: «جریان ضبط با نرخ ۴۸۰۰۰ کار می‌کند — اطمینان بالا». اختلاف جزئی (چند هرتز) کاملاً طبیعی است؛ مثل این‌که نبض‌سنج یک‌بار ۷۲ و بار دیگر ۷۳ نشان دهد.</p>
+  </div>
+  <div class="example"><span class="e-tag">سناریوی دوم — گوشیِ پشت‌پرده</span>
+    <table style="margin:8px 0 10px 0;">
+      <thead><tr><th style="width:55%">چه چیزی</th><th style="width:45%">عدد</th></tr></thead>
+      <tbody>
+        <tr><td>A — درخواستی ما</td><td>۴۴٬۱۰۰ هرتز</td></tr>
+        <tr><td>B — اعلام سیستم</td><td>۴۴٬۱۰۰ هرتز</td></tr>
+        <tr><td>B — اندازه‌گیری روش ساعت</td><td>۴۸٬۰۰۲ هرتز</td></tr>
+        <tr><td>B — اندازه‌گیری شمارش مستقل</td><td>۴۷٬۹۹۸ هرتز</td></tr>
+        <tr><td>C — عددی که روی فایل WAV نوشته</td><td>۴۸٬۰۰۰ هرتز</td></tr>
+      </tbody>
+    </table>
+    <p style="margin:0;"><b>تفسیر:</b> سیستم ادعا می‌کند ۴۴۱۰۰، ولی اندازه‌گیری‌های واقعی هر دو می‌گویند حدود ۴۸۰۰۰! یعنی گوشی پشت پرده با ۴۸۰۰۰ کار می‌کرده و بعد عدد را تبدیل کرده. به این کار می‌گویند <b>Resampling</b>. برنامه این اختلاف را با پرچم «متفاوت از اعلامی» علامت می‌زند — و این دقیقاً همان جایی است که آزمایش ما ارزش پیدا می‌کند؛ چون خیلی از برنامه‌ها فقط ۴۴۱۰۰ نشان می‌دادند و کسی متوجه ماجرا نمی‌شد.</p>
+  </div>
+  <div class="note"><b>قانون طلایی:</b> اگر روش‌های مختلف عددهای کمی متفاوت بدهند، این «باگ» نیست؛ خودش یک یافته است. برنامه هیچ‌وقت اختلاف روش‌ها را قایم نمی‌کند و همه را کنار هم در گزارش می‌گذارد تا شما قاضی باشید.</div>
+
+  <!-- فصل ۶ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۶</span>
+    <div class="section-title">کلمه‌های گزارش، به زبان ساده</div>
+  </div>
+  <p class="body-text">گزارش پایانی چند کلمهٔ آماری دارد که ممکن است ترسناک به نظر برسند؛ ولی همهٔ آن‌ها ایده‌های ساده‌ای هستند. این جدول را کنار گزارش بگذارید:</p>
+  <table class="allow-split">
+    <thead><tr><th style="width:22%">کلمهٔ گزارش</th><th style="width:42%">یعنی چه؟</th><th style="width:36%">مثال کوچک</th></tr></thead>
+    <tbody>
+      <tr><td><b>میانگین</b></td><td>همهٔ عددها را جمع بزن و بر تعدادشان تقسیم کن</td><td class="ltr">(48000+48002+47998+48000+48000) ÷ 5 = 48000</td></tr>
+      <tr><td><b>میانه</b></td><td>عددها را صف کن؛ وسطیِ صف چیست؟</td><td>صف مرتب‌شده: ۴۷۹۹۸ ، ۴۸۰۰۰ ، <b>۴۸۰۰۰</b> ، ۴۸۰۰۰ ، ۴۸۰۰۲</td></tr>
+      <tr><td><b>کمینه / بیشینه</b></td><td>کوچک‌ترین و بزرگ‌ترین عددی که دیده شد</td><td>کمینه ۴۷٬۹۹۸ — بیشینه ۴۸٬۰۰۲</td></tr>
+      <tr><td><b>انحراف معیار</b></td><td>«قل‌قل‌زدن» عددها دورِ میانگین؛ عدد کوچک یعنی همه نزدیک هم‌اند</td><td>اینجا فقط حدود ۱٫۴ هرتز است؛ یعنی عددها تقریباً چسبیده‌اند</td></tr>
+      <tr><td><b>CV (ضریب تغییرات)</b></td><td>همان پراکندگی، ولی به درصد تا مقایسه راحت شود</td><td class="ltr">1.4 ÷ 48000 ≈ 0.003%</td></tr>
+      <tr><td><b>فاصله اطمینان ۹۵٪</b></td><td>بازه‌ای که به احتمال زیاد جوابِ واقعی در آن است</td><td>«حوالی ۴۷٬۹۹۸ تا ۴۸٬۰۰۲» — مثل پیش‌بینی هوا</td></tr>
+      <tr><td><b>Warm-up</b></td><td>گرم‌کردن؛ ریختن لحظات اول ضبط که هنوز مسیر راه‌افتاده نیست</td><td>مثل گرم‌کردن ماشین قبل از حرکت</td></tr>
+      <tr><td><b>Resampling</b></td><td>تبدیل نرخ پشت پردهٔ گوشی</td><td>سفارش ۴۴۱۰۰ ولی واقعاً ۴۸۰۰۰</td></tr>
+      <tr><td><b>ADC</b></td><td>مدار کوچکی در سخت‌افزار که صدا را به عدد تبدیل می‌کند</td><td>آشپزخانهٔ پشت درِ بسته — از بیرون دیده نمی‌شود</td></tr>
+      <tr><td><b>Timestamp</b></td><td>پاسخ سیستم به پرسش «تا الان چند نمونه، در چه لحظه‌ای؟»</td><td>همان پرسش‌های مکرر فصل ۴</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>آستانه‌های برنامه را هم بدانید:</b> اگر CV زیر ۰٫۵٪ باشد نتیجه «پایدار» نامیده می‌شود؛ اگر اختلاف دو روش زیر ۱٪ باشد «اطمینان بالا». این عددها آستانه‌های از قبل تعیین‌شدهٔ پروژه‌اند و برای همهٔ گوشی‌ها یکسان به کار می‌روند — پس دو گوشی با شرایط برابر، حکم برابر می‌گیرند.</div>
+
+  <!-- فصل ۷ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۷</span>
+    <div class="section-title">اجرای آزمایش گام‌به‌گام</div>
+  </div>
+  <p class="body-text">هیچ دانش فنی لازم نیست؛ برنامه همه‌چیز را خودکار انجام می‌دهد. فقط این هفت گام:</p>
+  <div class="steps">
+    <div class="step"><div class="num">۱</div><div class="st-body"><div class="st-title">نصب و اجازهٔ ضبط</div><div class="st-desc">برنامه را نصب کنید و اجازهٔ دسترسی به میکروفون را بدهید. برنامه به هیچ چیز دیگری نیاز ندارد و به اینترنت هم وصل نمی‌شود.</div></div></div>
+    <div class="step"><div class="num">۲</div><div class="st-body"><div class="st-title">آماده‌سازی گوشی</div><div class="st-desc">گوشی را روی میز بگذارید و تا پایان آزمایش تکانش ندهید. اگر شارژر وصل است بگذارید وصل بماند تا وسط آزمایش گوشی خاموش نشود.</div></div></div>
+    <div class="step"><div class="num">۳</div><div class="st-body"><div class="st-title">زدن دکمهٔ «آزمایش جامع»</div><div class="st-desc">نیازی به پخش هیچ صدای خاصی نیست — هرگز! صدای معمولی اتاق کاملاً کافی است. حتی اتاقِ تقریباً ساکت هم مانع اندازه‌گیری نیست؛ چون ما فقط «تعداد نمونه‌ها» را می‌شماریم و تعدادشان به بلندی صدا وابسته نیست.</div></div></div>
+    <div class="step"><div class="num">۴</div><div class="st-body"><div class="st-title">صبر کردن</div><div class="st-desc">برنامه ۹ نرخ مختلف را خودش امتحان می‌کند (از ۸۰۰۰ تا ۹۶۰۰۰ هرتز) و هر نرخ را چند تکرار می‌زند. معمولاً ۳ تا ۶ دقیقه طول می‌کشد. نوار پیشرفت، نمایش واقعی مراحل است، نه یک شمارندهٔ صوری.</div></div></div>
+    <div class="step"><div class="num">۵</div><div class="st-body"><div class="st-title">بازکردن گزارش</div><div class="st-desc">از بخش «گزارش‌ها»، گزارش PDF همان اجرا را باز کنید و دانلود/اشتراک‌گذاری کنید. گزارش با تاریخ، مدل گوشی و یک شناسهٔ یکتا ثبت می‌شود.</div></div></div>
+    <div class="step"><div class="num">۶</div><div class="st-body"><div class="st-title">خواندن بخش «نتیجه‌گیری»</div><div class="st-desc">برنامه خودش حکم می‌زند و یکی از این وضعیت‌ها را می‌نویسد: اطمینان بالا / اطمینان متوسط / ناپایدار / دادهٔ ناکافی — و همیشه یادآوری می‌کند که نرخ ADC از این آزمایش قابل تعیین نیست. لازم نیست خودتان داوری کنید.</div></div></div>
+    <div class="step"><div class="num">۷</div><div class="st-body"><div class="st-title">کارهای اختیاری</div><div class="st-desc">می‌توانید فایل صوتی WAV را ذخیره کنید، خروجی CSV را در اکسل باز کنید، یا آزمایش را روی گوشی دیگری تکرار کنید و دو گزارش را مقایسه کنید — مقایسهٔ گوشی‌ها یکی از هدف‌های اصلی پروژه است.</div></div></div>
+  </div>
+
+  <!-- فصل ۸ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۸</span>
+    <div class="section-title">نقشهٔ گزارش PDF — کدام بخش چیست؟</div>
+  </div>
+  <p class="body-text">گزارشی که برنامه تولید می‌کند هفت بخش دارد. نقشهٔ زیر را نگه دارید:</p>
+  <table>
+    <thead><tr><th style="width:8%">بخش</th><th style="width:32%">عنوان</th><th style="width:60%">در یک جمله</th></tr></thead>
+    <tbody>
+      <tr><td class="ltr">1</td><td>مشخصات دستگاه</td><td>گوشیِ آزمایش با چه سخت‌افزار و نسخه‌ای است؟</td></tr>
+      <tr><td class="ltr">2</td><td>شرایط آزمایش</td><td>چه زمانی، با کدام تنظیمات، صدای محیط چقدر بود؟</td></tr>
+      <tr><td class="ltr">3</td><td>نتایج هر نرخ</td><td>جدول اصلی: برای هر نرخ، هر سه عدد کنار هم</td></tr>
+      <tr><td class="ltr">4</td><td>تحلیل آماری</td><td>میانگین، پراکندگی و فاصله اطمینانِ تکرارها + نمودارها</td></tr>
+      <tr><td class="ltr">5</td><td>مقایسهٔ فایل WAV</td><td>عدد روی فایل ذخیره‌شده با جریان ضبط جور بود یا نه؟</td></tr>
+      <tr><td class="ltr">6</td><td>تحلیل علمی</td><td>برنامه در جمله‌ها می‌گوید چه دید و چه چیزی را نمی‌تواند ببیند</td></tr>
+      <tr><td class="ltr">7</td><td>نتیجه‌گیری</td><td>حکم نهایی با برچسب وضعیت + یادآوری همیشگی دربارهٔ ADC</td></tr>
+    </tbody>
+  </table>
+  <div class="note">در گزارش، عددها با برچسب‌های A و B و C می‌آیند تا دقیقاً همان فصل ۳ این راهنما در ذهن شما بماند: سفارش، غذای روی میز، برگهٔ روی غذا.</div>
+
+  <!-- فصل ۹ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۹</span>
+    <div class="section-title">پرسش‌های پرتکرار</div>
+  </div>
+  <ul class="tight">
+    <li><b>آیا باید صدای خاصی مثل ۴۴۰ یا ۱۰۰۰ هرتز پخش کنم؟</b> — نه، هرگز. برنامه هیچ فرکانس خاصی از شما نمی‌خواهد و به هیچ برنامهٔ دیگر وابسته نیست. صدای معمولی محیط کافی است.</li>
+    <li><b>اتاق خیلی ساکت باشد اشکالی ندارد؟</b> — ندارد. شمارش نمونه‌ها به «میزان بلندی صدا» وابسته نیست؛ حتی در سکوت، گوشی همان ریتم نمونه‌ها را می‌فرستد. بخش کیفیت سیگنال فقط شرایط محیط را ثبت می‌کند.</li>
+    <li><b>چرا برنامه نرخ ADC را اعلام نمی‌کند؟</b> — چون درِ آشپزخانه از بیرون باز نمی‌شود. اندروید هیچ راه استانداردی برای دیدن مستقیم نرخ سخت‌افزار نمی‌دهد؛ ما به‌جای حدس، صادقانه «قابل تعیین نیست» می‌نویسیم.</li>
+    <li><b>عددها در تکرارها کمی فرق می‌کنند؛ طبیعی است؟</b> — بله، مثل نبض‌سنجی که یک‌بار ۷۲ و بار دیگر ۷۳ نشان می‌دهد. برای همین چند تکرار می‌زنیم و میانگین می‌گیریم.</li>
+    <li><b>داده‌ها به جایی فرستاده می‌شود؟</b> — نه. همهٔ محاسبات داخل خود گوشی انجام می‌شود؛ برنامه اینترنت ندارد و هیچ چیزی از گوشی خارج نمی‌شود. سوابق هم هر وقت بخواهید پاک‌شدنی‌اند.</li>
+    <li><b>چند دقیقه طول می‌کشد؟</b> — معمولاً ۳ تا ۶ دقیقه؛ بسته به اینکه گوشی کدام نرخ‌ها را بپذیرد و چند تکرار لازم شود.</li>
+    <li><b>گزارش گوشی من با گوشی دوستم فرق کرد!</b> — عالی! این یعنی آزمایش واقعاً کار می‌کند. گوشی‌های مختلف مسیرهای صوتی متفاوتی دارند و مقایسهٔ همین تفاوت‌ها، هدفِ پروژهٔ دانشگاهی است.</li>
+    <li><b>فرمول‌های دقیق و جزئیات فنی کجاست؟</b> — در سند «روش‌شناسی و فرمول‌های محاسبات» (Methodology_FA.pdf) کنار همین راهنما. این راهنما نسخهٔ سادهٔ همان سند است و هر دو با هم یک کل را می‌سازند.</li>
+  </ul>
+
+  <!-- فصل ۱۰ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۱۰</span>
+    <div class="section-title">اگر فقط پنج جمله بخواهید</div>
+  </div>
+  <div class="card"><div class="card-title">خلاصهٔ طلایی</div>
+    <div class="card-body">
+      <b>۱.</b> نرخ نمونه‌برداری یعنی «چند نمونه در هر ثانیه» — همان منطق شمردن ضربان قلب: تعداد ÷ زمان.<br/><br/>
+      <b>۲.</b> چهار عدد داریم: سفارشِ ما، چیزی که واقعاً رسید، برگهٔ روی فایل، و کارِ آشپزخانه — و نباید آن‌ها را با هم قاطی کرد.<br/><br/>
+      <b>۳.</b> برنامه با دو روشِ مستقل (ساعتِ سیستم + شمارش خودش) عددِ «چیزی که رسید» را می‌سنجد و با اعلام سیستم و فایل WAV مقایسه می‌کند.<br/><br/>
+      <b>۴.</b> اختلافِ روش‌ها اشکال نیست؛ خودش یافتهٔ علمی است و برنامه آن را قایم نمی‌کند، بلکه علامت می‌زند.<br/><br/>
+      <b>۵.</b> کارِ آشپزخانه (نرخ ADC) از بیرون دیده نمی‌شود و برنامه صادقانه می‌نویسد: «قابل تعیین مستقیم نیست».
+    </div>
+  </div>
+
+</div>
+
+<!-- ================= پایان ================= -->
+<div class="ending">
+  <div class="deco-top" style="position:absolute;top:0;right:0;width:100%;height:10px;background:linear-gradient(90deg,#1d6b45,#1a5fb4);"></div>
+  <div class="big">این راهنما را کنار گزارش بگذارید؛<br/>عددها آن‌وقت دیگر ترسناک نیستند</div>
+  <div class="sub">برای جزئیات کامل و فرمول‌های علمی، سند روش‌شناسی فنی همراه همین پروژه است.<br/>هر دو سند، توضیحِ یک آزمایش‌اند: یکی ساده برای فهمیدن، یکی فنی برای استناد.</div>
+  <div class="files">
+    <div class="frow"><span>این راهنمای ساده</span><span class="fname">SimpleGuide_FA.pdf</span></div>
+    <div class="frow"><span>سند فنی روش‌شناسی و فرمول‌ها</span><span class="fname">Methodology_FA.pdf</span></div>
+    <div class="frow"><span>گزارش تولیدی برنامه برای هر اجرا</span><span class="fname">report.pdf</span></div>
+    <div class="frow"><span>نتایج خام برای بازکردن در اکسل</span><span class="fname">results.csv</span></div>
+    <div class="frow"><span>تمام داده‌های ساختاریافتهٔ هر اجرا</span><span class="fname">report.json</span></div>
+  </div>
+  <div class="sub" style="margin-top:40px;">حمیدرضا مهرآبادی — دانشگاه آزاد اسلامی واحد مشهد — آذر ۱۴۰۵</div>
+</div>
+
+</body>
+</html>
