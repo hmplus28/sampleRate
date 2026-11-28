@@ -1,0 +1,165 @@
+package com.example.sampleratelab.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.widget.Button
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+import com.example.sampleratelab.R
+import com.example.sampleratelab.core.ExperimentOrchestrator
+import com.example.sampleratelab.core.PdfReport
+import com.example.sampleratelab.core.ReportStorage
+import com.example.sampleratelab.core.SampleRateMath
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.concurrent.thread
+
+/**
+ * صفحه اجرای آزمایش: نمایش پیشرفت واقعی (بر اساس گام‌ها)، وضعیت ضبط و
+ * Timestamp و کیفیت داده، راهنمای هوشمند کاربر، امکان توقف دستی، و
+ * تولید خودکار گزارش PDF/JSON/CSV پس از پایان.
+ */
+class ExperimentActivity : Activity() {
+
+    private val permRequest = 42
+    private lateinit var tvStage: TextView
+    private lateinit var pb: ProgressBar
+    private lateinit var tvPct: TextView
+    private lateinit var tvDetail: TextView
+    private lateinit var tvStatus: TextView
+    private lateinit var tvHint: TextView
+    private lateinit var tvLog: TextView
+    private lateinit var btnCancel: Button
+    private lateinit var btnGoReports: Button
+
+    @Volatile private var cancelled = false
+    @Volatile private var finished = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val logSb = StringBuilder()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_experiment)
+        tvStage = findViewById(R.id.tvStage)
+        pb = findViewById(R.id.pb)
+        tvPct = findViewById(R.id.tvPct)
+        tvDetail = findViewById(R.id.tvDetail)
+        tvStatus = findViewById(R.id.tvStatus)
+        tvHint = findViewById(R.id.tvHint)
+        tvLog = findViewById(R.id.tvLog)
+        btnCancel = findViewById(R.id.btnCancel)
+        btnGoReports = findViewById(R.id.btnGoReports)
+
+        btnCancel.setOnClickListener {
+            cancelled = true
+            btnCancel.isEnabled = false
+            tvStage.text = getString(R.string.canceling)
+            appendLog("درخواست توقف ثبت شد؛ پس از پایان امن ضبط، نتایج معتبر ذخیره می‌شود.")
+        }
+        btnGoReports.setOnClickListener {
+            startActivity(Intent(this, ReportsActivity::class.java))
+        }
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), permRequest)
+        } else {
+            start()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == permRequest) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) start()
+            else {
+                tvStage.text = getString(R.string.permission_denied)
+                btnCancel.visibility = View.GONE
+            }
+        }
+    }
+
+    private fun start() {
+        val mode = intent.getStringExtra("mode") ?: "full"
+        val settings = if (mode == "quick") ExperimentOrchestrator.Settings.quick()
+        else ExperimentOrchestrator.Settings()
+        appendLog(if (mode == "quick") "شروع آزمایش سریع: نرخ ۴۸۰۰۰ هرتز، ۳ تکرار معتبر"
+        else "شروع آزمایش جامع: ${settings.rates.size} نرخ، حداقل ${settings.minValidReps} تکرار معتبر هر نرخ")
+        tvHint.text = getString(R.string.hint_move)
+        tvHint.visibility = View.VISIBLE
+        appendLog(getString(R.string.recording_active))
+
+        val orchestrator = ExperimentOrchestrator(this, { ev -> mainHandler.post { onProgress(ev) } }, { cancelled })
+        thread(name = "experiment") {
+            val report = try {
+                orchestrator.run(settings)
+            } catch (t: Throwable) {
+                mainHandler.post {
+                    tvStage.text = "خطا در اجرای آزمایش: ${t.javaClass.simpleName}"
+                    appendLog("خطا: ${t.message ?: ""}")
+                    btnCancel.visibility = View.GONE
+                }
+                return@thread
+            }
+            // ذخیره JSON/CSV بلافاصله (نتیجه ناقص ولی معتبر هم ذخیره می‌شود)
+            val dir = ReportStorage.saveReport(this, report)
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                finished = true
+                btnCancel.visibility = View.GONE
+                btnGoReports.visibility = View.VISIBLE
+                appendLog("نتایج در ${dir.name} ذخیره شد.")
+                appendLog("نتیجه‌گیری: ${report.conclusion.label}")
+                tvStage.text = getString(R.string.app_name) + " — پایان آزمایش"
+                // تولید PDF روی main thread با WebView
+                val pdfFile = File(dir, "report.pdf")
+                appendLog("در حال تولید گزارش PDF…")
+                WebViewPdfRenderer(this).render(PdfReport.buildHtml(report), pdfFile) { ok, err ->
+                    if (isFinishing || isDestroyed) return@render
+                    if (ok) {
+                        appendLog(getString(R.string.done_pdf))
+                        Toast.makeText(this, getString(R.string.done_pdf), Toast.LENGTH_SHORT).show()
+                    } else {
+                        appendLog(getString(R.string.done_no_pdf, err ?: ""))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun onProgress(ev: ExperimentOrchestrator.ProgressEvent) {
+        if (isFinishing || isDestroyed) return
+        tvStage.text = ev.stage
+        pb.progress = ev.overallPct
+        tvPct.text = "پیشرفت کل: ${ev.overallPct}٪ — ${SampleRateMath.fmt(ev.elapsedMs / 1000.0, 1)} ثانیه سپری شده"
+        val ratePart = ev.currentRate?.let { "نرخ در حال آزمایش: ${it} هرتز — " } ?: ""
+        val repPart = if (ev.repIndex > 0) "تکرار ${ev.repIndex}/${ev.repTarget}" else ""
+        tvDetail.text = "$ratePart$repPart\nموفق: ${ev.okCount} — ناموفق: ${ev.failCount}\n${ev.message}"
+        tvStatus.text = "Timestamp: ${ev.timestampStatus}\nضبط: ${ev.recordStatus}\nکیفیت داده: ${ev.qualityStatus}"
+        if (!ev.hint.isNullOrBlank()) {
+            tvHint.text = ev.hint
+            tvHint.visibility = View.VISIBLE
+            appendLog(ev.hint)
+        }
+        appendLog(ev.message)
+    }
+
+    private fun appendLog(msg: String) {
+        val ts = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+        logSb.append("[").append(ts).append("] ").append(msg).append("\n")
+        tvLog.text = logSb.toString()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        cancelled = true // توقف امن ضبط در صورت خروج از صفحه (بخش ۱۳ سند مأموریت)
+    }
+}

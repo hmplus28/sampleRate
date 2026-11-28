@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">آزمایشگاه نرخ نمونه‌برداری</string>
+    <string name="app_subtitle">اندازه‌گیری و تحلیل علمی نرخ جریان ضبط صوت در اندروید</string>
+
+    <string name="btn_full_run">شروع آزمایش جامع (۹ نرخ × چند تکرار)</string>
+    <string name="btn_quick_run">آزمایش سریع (۴۸۰۰۰ هرتز)</string>
+    <string name="btn_reports">گزارش‌های قبلی</string>
+    <string name="btn_device_info">اطلاعات دستگاه</string>
+    <string name="btn_cancel">توقف آزمایش</string>
+    <string name="btn_share_info">اشتراک‌گذاری متن اطلاعات</string>
+
+    <string name="mic_status_label">وضعیت مجوز میکروفون: </string>
+    <string name="input_device_label">دستگاه ورودی: </string>
+    <string name="permission_needed">برای شروع آزمایش، مجوز ضبط صدا لازم است. با دکمه شروع، پنجره مجوز باز می‌شود.</string>
+    <string name="permission_denied">مجوز میکروفون داده نشد؛ آزمایش انجام نمی‌شود.</string>
+
+    <string name="stage_idle">آماده</string>
+    <string name="running_title">در حال اجرای آزمایش</string>
+    <string name="recording_active">در حال ضبط — لطفاً گوشی را جابه‌جا نکنید</string>
+    <string name="canceling">در حال توقف امن ضبط و ذخیره نتایج معتبر…</string>
+    <string name="done_pdf">گزارش PDF تولید و ذخیره شد</string>
+    <string name="done_no_pdf">نتایج ذخیره شد اما تولید PDF با خطا مواجه شد: %1$s</string>
+    <string name="btn_view_reports">مشاهده گزارش‌ها</string>
+
+    <string name="hint_move">هنگام اندازه‌گیری لطفاً گوشی را جابه‌جا نکنید و در فاصله معمول صحبت کنید یا صدای طبیعی معمولی محیط را حفظ کنید. برای اندازه‌گیری نرخ نمونه‌برداری نیازی به صدای با فرکانس مشخص نیست.</string>
+    <string name="need_user_help">نیاز به همکاری کاربر</string>
+
+    <string name="info_not_available">نامشخص / در دسترس نیست</string>
+    <string name="no_reports">هنوز گزارشی ذخیره نشده است. یک آزمایش اجرا کنید تا گزارش ساخته شود.</string>
+
+    <string name="share_pdf">اشتراک PDF</string>
+    <string name="open_pdf">باز کردن PDF</string>
+    <string name="share_data">اشتراک داده (CSV/JSON)</string>
+    <string name="delete">حذف</string>
+    <string name="delete_confirm">این گزارش و فایل‌های آن حذف شود؟</string>
+    <string name="no_pdf_viewer">برنامه‌ای برای نمایش PDF یافت نشد؛ فایل از طریق اشتراک‌گذاری قابل دسترسی است.</string>
+    <string name="deleted">حذف شد</string>
+    <string name="device_info_permission_note">برای نمایش وضعیت کامل میکروفون و نرخ پیش‌فرض ضبط، مجوز میکروفون را تأیید کنید.</string>
+</resources>
