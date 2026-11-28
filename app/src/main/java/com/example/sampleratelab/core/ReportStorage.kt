@@ -99,6 +99,7 @@ object ReportStorage {
             .put("conclusionCode", report.conclusion.code)
             .put("conclusionLabel", report.conclusion.label)
             .put("quick", report.conditions.ratesTested.size == 1)
+        report.final?.let { meta.put("finalRateHz", it.finalRateRounded) }
         root.put("meta", meta)
 
         val dev = JSONObject()
@@ -130,7 +131,25 @@ object ReportStorage {
             .put("activeInputDevice", report.conditions.activeInputDevice)
             .put("micPermissionGranted", report.conditions.micPermissionGranted)
             .put("cancelled", report.conditions.cancelled)
+            .put("rounds", report.conditions.rounds)
         )
+
+        report.final?.let { f ->
+            root.put("final", JSONObject()
+                .put("roundsCompleted", f.roundsCompleted)
+                .put("primaryRate", f.primaryRate)
+                .put("finalRateHz", d(f.finalRateHz))
+                .put("finalRateRounded", f.finalRateRounded)
+                .put("valueCount", f.valueCount)
+                .put("empMeanHz", d(f.empMeanHz))
+                .put("agreementPct", d(f.agreementPct))
+                .put("cvPct", d(f.cvPct))
+                .put("confidenceCode", f.confidenceCode)
+                .put("confidenceLabel", f.confidenceLabel)
+                .put("basisText", f.basisText)
+                .put("deviceLine", f.deviceLine)
+            )
+        }
 
         root.put("rates", JSONArray().apply {
             report.rates.forEach { r ->
@@ -282,6 +301,8 @@ object ReportStorage {
         sb.appendLine("# Sample Rate Lab — raw attempts")
         sb.appendLine("# reportId,${report.id}")
         sb.appendLine("# device,${report.device.brand} ${report.device.model}")
+        sb.appendLine("# rounds,${report.conditions.rounds}")
+        report.final?.let { sb.appendLine("# finalRateHz,${it.finalRateRounded}") }
         sb.appendLine(CSV_HEADER.joinToString(","))
         for (r in report.rates) {
             for (a in r.attempts) {

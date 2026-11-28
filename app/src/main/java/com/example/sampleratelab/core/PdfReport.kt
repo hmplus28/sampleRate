@@ -74,7 +74,20 @@ object PdfReport {
 </style></head><body>
 """
 
-    private fun header(r: ExperimentReport): String = """
+    private fun header(r: ExperimentReport): String {
+        val hero = r.final?.let { f ->
+            val agreementPart = if (f.agreementPct.isNaN()) "" else " · اختلاف دو روش: ${SampleRateMath.fmt(f.agreementPct, 2)}٪"
+            val cvPart = if (f.cvPct.isNaN()) "" else " · CV: ${SampleRateMath.fmt(f.cvPct, 2)}٪"
+            """
+<div style="background:linear-gradient(90deg,#1a5fb4,#123e7c); color:#ffffff; border-radius:10px; padding:14px 18px; margin:10px 0 14px 0;">
+  <div style="font-size:11px; opacity:.92;">نتیجهٔ نهایی — گوشی شما</div>
+  <div style="font-size:16px; font-weight:800; margin-top:3px;">${esc(f.deviceLine)}</div>
+  <div style="font-size:23px; font-weight:900; margin-top:5px;">نرخ نمونه‌برداری اندازه‌گیری‌شده: ${f.finalRateRounded} هرتز</div>
+  <div style="font-size:11px; opacity:.92; margin-top:5px;">میانگین ${f.valueCount} مقدار معتبر از ${f.roundsCompleted} دور اندازه‌گیری خودکار$agreementPart$cvPart · وضعیت: ${esc(f.confidenceLabel)}<br/>این عدد نرخ جریان تحویل‌شده به برنامه است؛ نرخ خام ADC از APIهای استاندارد قابل مشاهده نیست.</div>
+</div>
+"""
+        } ?: ""
+        return """
 <div style="border-bottom:3px solid $C_PRIMARY; padding-bottom:10px; margin-bottom:14px;">
   <h1>گزارش آزمایشگاه نرخ نمونه‌برداری مسیر ضبط صوت</h1>
   <div class="sub">Sample Rate Lab — اندازه‌گیری نرخ جریان صوتی تحویل‌شده به اپلیکیشن در اندروید</div>
@@ -87,7 +100,9 @@ object PdfReport {
   <tr><td>مدت کل آزمایش</td><td>${SampleRateMath.fmt(r.elapsedSeconds, 1)} ثانیه</td></tr>
   <tr><td>دستگاه ورودی فعال</td><td>${esc(r.conditions.activeInputDevice)}</td></tr>
 </table></div>
+$hero
 """
+    }
 
     private fun sectionDevice(r: ExperimentReport): String {
         val sb = StringBuilder()
@@ -118,7 +133,7 @@ object PdfReport {
   <tr><td>منبع صدا (AudioSource)</td><td>${esc(c.audioSource)}</td></tr>
   <tr><td>فرمت ضبط</td><td>${esc(c.encoding)} — ${c.channels} کانال</td></tr>
   <tr><td>مدت هر تلاش / Warm-up</td><td>${c.attemptDurationMs} ms / ${c.warmupMs} ms</td></tr>
-  <tr><td>حداقل تکرارهای معتبر / حداکثر تلاش</td><td>${c.minValidReps} / ${c.maxAttemptsPerRate}</td></tr>
+  <tr><td>دورهای خودکار هر نرخ / حداکثر تلاش هر نرخ</td><td>${c.rounds} دور / ${c.maxAttemptsPerRate} تلاش</td></tr>
   <tr><td>آستانه پایداری (CV)</td><td>${ValidationPolicy.STABLE_CV_PCT}٪</td></tr>
   <tr><td>نرخ‌های آزمایش‌شده</td><td>${c.ratesTested.joinToString("، ")} Hz</td></tr>
   <tr><td>سطح صدای محیط</td><td>$ambient$ambTxt</td></tr>

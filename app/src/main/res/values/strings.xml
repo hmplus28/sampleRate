@@ -3,8 +3,8 @@
     <string name="app_name">آزمایشگاه نرخ نمونه‌برداری</string>
     <string name="app_subtitle">اندازه‌گیری و تحلیل علمی نرخ جریان ضبط صوت در اندروید</string>
 
-    <string name="btn_full_run">شروع آزمایش جامع (۹ نرخ × چند تکرار)</string>
-    <string name="btn_quick_run">آزمایش سریع (۴۸۰۰۰ هرتز)</string>
+    <string name="btn_full_run">شروع آزمایش جامع (۹ نرخ × ۳ دور خودکار)</string>
+    <string name="btn_quick_run">آزمایش سریع (۴۸۰۰۰ هرتز × ۳ دور)</string>
     <string name="btn_reports">گزارش‌های قبلی</string>
     <string name="btn_device_info">اطلاعات دستگاه</string>
     <string name="btn_cancel">توقف آزمایش</string>
@@ -37,4 +37,11 @@
     <string name="no_pdf_viewer">برنامه‌ای برای نمایش PDF یافت نشد؛ فایل از طریق اشتراک‌گذاری قابل دسترسی است.</string>
     <string name="deleted">حذف شد</string>
     <string name="device_info_permission_note">برای نمایش وضعیت کامل میکروفون و نرخ پیش‌فرض ضبط، مجوز میکروفون را تأیید کنید.</string>
+
+    <!-- کارت نتیجه نهایی و شناسایی خودکار گوشی -->
+    <string name="device_identified_line">گوشی شناسایی شد: %1$s</string>
+    <string name="result_headline">نتیجهٔ نهایی — گوشی شما</string>
+    <string name="result_rate_fmt">نرخ نمونه‌برداری اندازه‌گیری‌شده: %1$s هرتز</string>
+    <string name="result_adc_note">این عدد نرخ جریان تحویل‌شده به برنامه است؛ نرخ خام ADC از APIهای استاندارد قابل مشاهده نیست.</string>
+    <string name="round_progress_fmt">دور %1$d از %2$d</string>
 </resources>

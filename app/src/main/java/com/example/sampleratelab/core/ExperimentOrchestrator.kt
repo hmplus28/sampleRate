@@ -32,8 +32,10 @@ class ExperimentOrchestrator(
 
     data class Settings(
         val rates: List<Int> = listOf(8000, 11025, 16000, 22050, 32000, 44100, 48000, 88200, 96000),
-        val minValidReps: Int = 5,
-        val maxAttemptsPerRate: Int = 8,
+        /** تعداد دورهای خودکار هر نرخ — اجرا کاملاً بی‌تعامل است (پیش‌فرض ۳) */
+        val rounds: Int = 3,
+        /** در هر دور حداکثر چند تلاش برای رسیدن به یک مقدار معتبر انجام می‌شود */
+        val maxTriesPerRound: Int = 2,
         val attemptDurationMs: Long = 2500,
         val warmupMs: Long = 300,
         val saveWav: Boolean = false,
@@ -43,8 +45,7 @@ class ExperimentOrchestrator(
         companion object {
             fun quick() = Settings(
                 rates = listOf(48000),
-                minValidReps = 3,
-                maxAttemptsPerRate = 5,
+                rounds = 3,
                 attemptDurationMs = 2000,
                 warmupMs = 250,
                 saveWav = false,
@@ -58,15 +59,16 @@ class ExperimentOrchestrator(
         val message: String,        // پیام فارسی قابل نمایش
         val hint: String?,          // راهنمای هوشمند کاربر (اختیاری)
         val currentRate: Int?,      // نرخ در حال آزمایش
-        val repIndex: Int,          // تکرار فعلی
-        val repTarget: Int,         // تعداد تکرار معتبر موردنیاز
+        val repIndex: Int,          // دور فعلی
+        val repTarget: Int,         // تعداد کل دورها
         val overallPct: Int,        // درصد کل (بر اساس گام‌های واقعی)
         val elapsedMs: Long,
         val okCount: Int,
         val failCount: Int,
         val timestampStatus: String,
         val recordStatus: String,
-        val qualityStatus: String
+        val qualityStatus: String,
+        val deviceLine: String? = null  // «برند مدل — اندروید X» پس از شناسایی
     )
 
     fun run(settings: Settings): ExperimentReport {
@@ -76,8 +78,10 @@ class ExperimentOrchestrator(
         var failCount = 0
 
         // ---------- گام ۱: شناسایی دستگاه ----------
-        emit(ProgressEvent("شناسایی دستگاه", "در حال شناسایی دستگاه صوتی...", null, null, 0, settings.minValidReps, 1, elapsed(t0), okCount, failCount, "—", "—", "—"))
+        emit(ProgressEvent("شناسایی دستگاه", "در حال شناسایی دستگاه صوتی...", null, null, 0, settings.rounds, 1, elapsed(t0), okCount, failCount, "—", "—", "—"))
         val device = DeviceInspector.collect(context)
+        val deviceLine = "${device.brand} ${device.model} — اندروید ${device.androidVersion}"
+        emit(ProgressEvent("شناسایی دستگاه", "گوشی شناسایی شد: $deviceLine", null, null, 0, settings.rounds, 2, elapsed(t0), okCount, failCount, "—", "—", "—", deviceLine))
 
         val session = AudioCaptureSession(
             source = settings.source,
@@ -91,7 +95,7 @@ class ExperimentOrchestrator(
         var ambientHint: String? = null
         var ambientRms = Double.NaN
         if (!cancelled()) {
-            emit(ProgressEvent("سنجش محیط", "در حال بررسی قابلیت‌های ورودی و سطح صدای محیط...", null, null, 0, settings.minValidReps, 3, elapsed(t0), okCount, failCount, "—", "آماده‌سازی میکروفون", "—"))
+            emit(ProgressEvent("سنجش محیط", "در حال بررسی قابلیت‌های ورودی و سطح صدای محیط...", null, null, 0, settings.rounds, 3, elapsed(t0), okCount, failCount, "—", "آماده‌سازی میکروفون", "—", deviceLine))
             ambientRms = session.ambientRms()
             ambientHint = if (ambientRms.isNaN()) null
             else if (ambientRms < 0.0008) "صدای ورودی بسیار ضعیف است. برای تحلیل کیفیت سیگنال بهتر است در محیطی با صدای معمولی آزمایش کنید؛ با این حال اندازه‌گیری نرخ نمونه‌برداری در سکوت هم معتبر است."
@@ -104,7 +108,7 @@ class ExperimentOrchestrator(
             ambientHint = "اتصال $activeInput شناسایی شد. در صورت تمایل به بررسی میکروفون داخلی، آن را قطع کنید."
         }
 
-        // ---------- گام ۳: آزمایش نرخ‌ها ----------
+        // ---------- گام ۳: آزمایش نرخ‌ها (۳ دور خودکار هر نرخ — بدون تعامل کاربر) ----------
         val rateSummaries = mutableListOf<RateSummary>()
         val wavChecks = mutableListOf<WavCheckResult>()
         val ratesW = 80.0
@@ -119,51 +123,60 @@ class ExperimentOrchestrator(
             val rateBase = ratesW * idx / settings.rates.size
             val rateSpan = ratesW / settings.rates.size
 
-            emit(ProgressEvent("آزمایش نرخ‌ها", "در حال آماده‌سازی میکروفون برای نرخ $rate هرتز", ambientHint, rate, 0, settings.minValidReps,
-                rateBase.toInt(), elapsed(t0), okCount, failCount, "در انتظار", "در انتظار", "در انتظار"))
+            // درصد واقعی: پایه ۵٪ (شناسایی+محیط) + سهم این نرخ از ۸۰٪ حلقه
+            fun pctOf(round: Int, tryIdx: Int, roundDone: Boolean): Int {
+                val roundFrac = if (roundDone) 1.0
+                else (tryIdx - 1).coerceAtLeast(0).toDouble() / settings.maxTriesPerRound.toDouble()
+                return (rateBase + rateSpan * ((round - 1).coerceAtLeast(0).toDouble() + roundFrac) / settings.rounds.toDouble())
+                    .toInt()
+            }
 
-            var rep = 0
-            while (rep < settings.maxAttemptsPerRate) {
+            emit(ProgressEvent("آزمایش نرخ‌ها", "در حال آماده‌سازی میکروفون برای نرخ $rate هرتز", ambientHint, rate, 0, settings.rounds,
+                rateBase.toInt(), elapsed(t0), okCount, failCount, "در انتظار", "در انتظار", "در انتظار", deviceLine))
+
+            var round = 0
+            while (round < settings.rounds) {
                 if (cancelled()) { stopCriterion = "لغو توسط کاربر"; break }
-                rep++
-                emit(ProgressEvent("آزمایش نرخ‌ها", "در حال اندازه‌گیری نرخ $rate هرتز", ambientHint, rate, rep, settings.minValidReps,
-                    (rateBase + rateSpan * minOf(validTs.size, settings.minValidReps) / settings.minValidReps.toDouble()).toInt(),
-                    elapsed(t0), okCount, failCount, "در حال دریافت Timestamp", "در حال ضبط", "در حال تحلیل"))
+                round++
+                var tryIdx = 0
+                var validThisRound = false
+                while (tryIdx < settings.maxTriesPerRound && !validThisRound && !cancelled()) {
+                    tryIdx++
+                    emit(ProgressEvent("آزمایش نرخ‌ها", "نرخ $rate هرتز — دور $round از ${settings.rounds}", ambientHint, rate, round, settings.rounds,
+                        pctOf(round, tryIdx, false), elapsed(t0), okCount, failCount, "در حال دریافت Timestamp", "در حال ضبط", "در حال تحلیل", deviceLine))
 
-                val attempt = session.runAttempt(rate, rep)
-                attempts.add(attempt)
+                    val attempt = session.runAttempt(rate, round)
+                    attempts.add(attempt)
 
-                if (attempt.valid) {
-                    okCount++
-                    if (attempt.timestampBasisOk && !attempt.timestampFs.isNaN()) validTs.add(attempt.timestampFs)
-                    if (!attempt.empiricalFs.isNaN()) validEmp.add(attempt.empiricalFs)
-                    if (settings.saveWav && firstValidWithAudio == null && session.lastAudio != null) {
-                        firstValidWithAudio = attempt
+                    if (attempt.valid) {
+                        okCount++
+                        validThisRound = true
+                        if (attempt.timestampBasisOk && !attempt.timestampFs.isNaN()) validTs.add(attempt.timestampFs)
+                        if (!attempt.empiricalFs.isNaN()) validEmp.add(attempt.empiricalFs)
+                        if (settings.saveWav && firstValidWithAudio == null && session.lastAudio != null) {
+                            firstValidWithAudio = attempt
+                        }
+                    } else {
+                        failCount++
+                        if (!attempt.created) creationFailures++
+                        if (tryIdx < settings.maxTriesPerRound) {
+                            emit(ProgressEvent("آزمایش نرخ‌ها",
+                                "تلاش در دور $round نامعتبر بود؛ یک تلاش دیگر در همین دور: ${attempt.invalidReasons.firstOrNull() ?: "دلیل نامشخص"}",
+                                ambientHint, rate, round, settings.rounds,
+                                pctOf(round, tryIdx, false), elapsed(t0), okCount, failCount, "نامعتبر", "توقف", "ثبت شد", deviceLine))
+                        }
                     }
-                } else {
-                    failCount++
-                    if (!attempt.created) creationFailures++
                 }
-
-                // معیارهای توقف (قابل توضیح و نمایش)
-                val tsStats = Statistics.summarize(validTs, rate.toDouble(), attempts.lastOrNull()?.declaredRate?.toDouble() ?: Double.NaN)
-                if (validTs.size >= settings.minValidReps && tsStats != null && tsStats.cvPct <= ValidationPolicy.STABLE_CV_PCT) {
-                    stopCriterion = "پایان یافت: ${validTs.size} تکرار معتبر با پایداری در آستانه (CV=${SampleRateMath.fmt(tsStats.cvPct)}٪ ≤ ${ValidationPolicy.STABLE_CV_PCT}٪)"
-                    break
-                }
-                if (validTs.size >= settings.minValidReps && tsStats != null && rep >= settings.maxAttemptsPerRate) {
-                    stopCriterion = "حداکثر تکرارها مصرف شد؛ پایداری به آستانه نرسید (CV=${SampleRateMath.fmt(tsStats.cvPct)}٪)"
-                    break
-                }
-                if (!attempt.created && creationFailures >= 2 && validTs.isEmpty()) {
+                // اگر AudioRecord اصلاً ساخته نشد، ادامه دادن بی‌فایده است
+                if (attempts.isNotEmpty() && attempts.none { it.created } && creationFailures >= 2) {
                     stopCriterion = "ایجاد AudioRecord برای این نرخ $creationFailures بار ناموفق بود — این نرخ در مسیر ورودی پذیرفته نشد"
                     break
                 }
-                if (cancelled()) { stopCriterion = "لغو توسط کاربر"; break }
+                emit(ProgressEvent("آزمایش نرخ‌ها", "دور $round نرخ $rate هرتز تکمیل شد", ambientHint, rate, round, settings.rounds,
+                    pctOf(round, 1, true), elapsed(t0), okCount, failCount, "ثبت شد", "توقف", "ثبت شد", deviceLine))
             }
             if (stopCriterion.isEmpty()) {
-                stopCriterion = if (validTs.size >= settings.minValidReps) "تکرارهای کافی به دست آمد اما پایداری کامل ثبت نشد"
-                    else "حداکثر تلاش‌ها انجام شد؛ تکرار معتبر کافی به دست نیامد"
+                stopCriterion = "تکمیل ${round} دور خودکار — ${validTs.size} مقدار معتبر Timestamp و ${validEmp.size} مقدار شمارش نمونه"
             }
 
             val declaredRates = attempts.map { it.declaredRate }.filter { it > 0 }.distinct()
@@ -201,22 +214,24 @@ class ExperimentOrchestrator(
                     wavChecks.add(buildWavCheck(f.name, firstValidWithAudio, Wav.read(f)))
                 }
             }
-            emit(ProgressEvent("آزمایش نرخ‌ها", "نرخ $rate هرتز تکمیل شد — $stopCriterion", null, rate, rep, settings.minValidReps,
-                (rateBase + rateSpan).toInt(), elapsed(t0), okCount, failCount, "تکمیل", "توقف", "ثبت شد"))
+            emit(ProgressEvent("آزمایش نرخ‌ها", "نرخ $rate هرتز تکمیل شد — $stopCriterion", null, rate, round, settings.rounds,
+                (rateBase + rateSpan).toInt(), elapsed(t0), okCount, failCount, "تکمیل", "توقف", "ثبت شد", deviceLine))
         }
 
         // ---------- گام ۴: آزمایش‌های تشخیصی پیشرفته ----------
         val diagnostics = if (settings.runDiagnostics && !cancelled()) {
-            emit(ProgressEvent("تشخیص پیشرفته", "در حال بررسی منبع‌های صدا و فرمت‌ها...", null, null, 0, 1, 85, elapsed(t0), okCount, failCount, "—", "—", "—"))
+            emit(ProgressEvent("تشخیص پیشرفته", "در حال بررسی منبع‌های صدا و فرمت‌ها...", null, null, 0, 1, 88, elapsed(t0), okCount, failCount, "—", "—", "—", deviceLine))
             runDiagnostics()
         } else emptyList()
 
-        // ---------- گام ۵: نتیجه‌گیری ----------
-        emit(ProgressEvent("نتیجه‌گیری", "در حال تولید نتیجه‌گیری مستند...", null, null, 0, 1, 95, elapsed(t0), okCount, failCount, "—", "—", "—"))
-        val primaryTs = pickPrimaryStats(rateSummaries)
-        val primaryEmp = pickPrimaryStats(rateSummaries, empirical = true)
-        val primaryDeclared = rateSummaries.firstOrNull { it.tsStats != null }?.declaredRates?.firstOrNull() ?: 0
+        // ---------- گام ۵: نتیجه‌گیری و عدد نهایی ----------
+        emit(ProgressEvent("نتیجه‌گیری", "در حال تجمیع دورها و ساخت عدد نهایی...", null, null, 0, 1, 93, elapsed(t0), okCount, failCount, "—", "—", "—", deviceLine))
+        val chosenSummary = FinalResultResolver.choosePrimary(rateSummaries, device.defaultCaptureRate)
+        val primaryTs = chosenSummary?.tsStats
+        val primaryEmp = chosenSummary?.empStats
+        val primaryDeclared = chosenSummary?.declaredRates?.firstOrNull() ?: 0
         val conclusion = ValidationPolicy.conclude(primaryTs, primaryEmp, primaryDeclared)
+        val finalResult = FinalResultResolver.resolve(chosenSummary, device, settings.rounds, conclusion)
         val elapsedSec = elapsed(t0) / 1000.0
 
         val conditions = ExperimentConditions(
@@ -229,18 +244,22 @@ class ExperimentOrchestrator(
             encoding = "PCM 16-bit",
             attemptDurationMs = settings.attemptDurationMs,
             warmupMs = settings.warmupMs,
-            minValidReps = settings.minValidReps,
-            maxAttemptsPerRate = settings.maxAttemptsPerRate,
+            minValidReps = settings.rounds,
+            maxAttemptsPerRate = settings.rounds * settings.maxTriesPerRound,
             stabilityCvPct = ValidationPolicy.STABLE_CV_PCT,
             ratesTested = settings.rates,
             saveWav = settings.saveWav,
             ambientRms = ambientRms,
             activeInputDevice = activeInput,
             micPermissionGranted = device.sections.flatMap { it.rows }.any { it.label == "مجوز ضبط صدا" && it.value == "دارد" },
-            cancelled = cancelled()
+            cancelled = cancelled(),
+            rounds = settings.rounds
         )
 
-        emit(ProgressEvent("پایان", "آزمایش کامل شد", null, null, 0, 1, 100, elapsed(t0), okCount, failCount, "—", "—", "—"))
+        emit(ProgressEvent("پایان",
+            if (finalResult != null) "آزمایش کامل شد — عدد نهایی: ${finalResult.finalRateRounded} هرتز"
+            else "آزمایش پایان یافت — هیچ مقدار معتبری برای عدد نهایی به دست نیامد",
+            null, null, 0, 1, 100, elapsed(t0), okCount, failCount, "—", "—", "—", deviceLine))
 
         return ExperimentReport(
             id = reportIdStamp(),
@@ -250,7 +269,8 @@ class ExperimentOrchestrator(
             wavChecks = wavChecks,
             diagnostics = diagnostics,
             elapsedSeconds = elapsedSec,
-            conclusion = conclusion
+            conclusion = conclusion,
+            final = finalResult
         )
     }
 
@@ -377,12 +397,6 @@ class ExperimentOrchestrator(
             resamplingSuspected = resampling,
             note = note
         )
-    }
-
-    private fun pickPrimaryStats(rates: List<RateSummary>, empirical: Boolean = false): Statistics.Summary? {
-        val byRate = rates.associateBy { it.requestedRate }
-        val primary = byRate[48000] ?: rates.firstOrNull { if (empirical) it.empStats != null else it.tsStats != null }
-        return if (empirical) primary?.empStats else primary?.tsStats
     }
 
     private fun elapsed(t0: Long): Long = android.os.SystemClock.elapsedRealtime() - t0

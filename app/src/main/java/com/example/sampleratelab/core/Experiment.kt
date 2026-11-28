@@ -80,7 +80,9 @@ data class ExperimentConditions(
     val ambientRms: Double,
     val activeInputDevice: String,
     val micPermissionGranted: Boolean,
-    val cancelled: Boolean
+    val cancelled: Boolean,
+    /** تعداد دورهای خودکار هر نرخ (پیش‌فرض ۳ — بدون تعامل کاربر) */
+    val rounds: Int = 3
 )
 
 /** نتیجه مقایسه فایل WAV ذخیره‌شده با جریان ضبط */
@@ -126,8 +128,95 @@ data class ExperimentReport(
     val wavChecks: List<WavCheckResult>,
     val diagnostics: List<DiagnosticResult>,
     val elapsedSeconds: Double,
-    val conclusion: Conclusion
+    val conclusion: Conclusion,
+    /** عدد نهایی نمایشی از تجمیع دورهای خودکار (null = هیچ مقدار معتبری نبود) */
+    val final: FinalResult? = null
 )
+
+/**
+ * عدد نهایی نمایشی — حاصل تجمیع ۳ دور خودکار.
+ * این کلاس فقط «نمایش» را ساختار می‌دهد؛ هر عدد از آماره‌های واقعی می‌آید
+ * و مبنا و سطح اطمینان صراحتاً همراه آن ذخیره می‌شود.
+ */
+data class FinalResult(
+    val roundsCompleted: Int,       // تعداد دورهای خودکار اجرا‌شده
+    val primaryRate: Int,           // نرخ مرجع انتخاب‌شده (مثلاً نرخ پیش‌فرض دستگاه)
+    val finalRateHz: Double,        // عدد نهایی (میانگین مقادیر معتبر دورها)
+    val finalRateRounded: Int,      // عدد نهایی گردشده به هرتز صحیح برای نمایش
+    val valueCount: Int,            // تعداد مقادیر معتبر شرکت‌کننده در میانگین
+    val empMeanHz: Double,          // میانگین روش شمارش مستقل (برای مقایسه؛ NaN = موجود نیست)
+    val agreementPct: Double,       // اختلاف نسبی دو روش (NaN = موجود نیست)
+    val cvPct: Double,              // پراکندگی دورها (CV)
+    val confidenceCode: String,     // کد نتیجه‌گیری (HIGH_STREAM_CONFIDENCE و...)
+    val confidenceLabel: String,    // برچسب فارسی سطح اطمینان
+    val basisText: String,          // مبنای شفاف انتخاب این عدد
+    val deviceLine: String          // «Xiaomi Redmi 9T — Android 10 (API 29)»
+)
+
+/**
+ * انتخاب نرخ مرجع و ساخت عدد نهایی از تجمیع دورها — توابع خالص و قابل تست.
+ *
+ * قاعده انتخاب نرخ مرجع (به ترتیب):
+ *  ۱. نرخی که برابر نرخ پیش‌فرض مسیر ضبط دستگاه است (نرخ «خودِ» دستگاه)
+ *  ۲. نرخ ۴۸۰۰۰ هرتز
+ *  ۳. نرخی با بیشترین تعداد مقدار معتبر و کمترین پراکندگی
+ */
+object FinalResultResolver {
+
+    fun choosePrimary(rates: List<RateSummary>, defaultCaptureRate: Int): RateSummary? {
+        val candidates = rates.filter { it.tsStats != null || it.empStats != null }
+        if (candidates.isEmpty()) return null
+        val byRate = candidates.associateBy { it.requestedRate }
+        return byRate[defaultCaptureRate]
+            ?: byRate[48000]
+            ?: candidates.sortedWith(
+                compareByDescending<RateSummary> { it.validCount }
+                    .thenBy { it.tsStats?.cvPct ?: it.empStats?.cvPct ?: Double.MAX_VALUE }
+            ).first()
+    }
+
+    fun resolve(
+        chosen: RateSummary?,
+        device: DeviceInspector.DeviceReport,
+        rounds: Int,
+        conclusion: Conclusion
+    ): FinalResult? {
+        chosen ?: return null
+        val ts = chosen.tsStats
+        val emp = chosen.empStats
+        if (ts == null && emp == null) return null
+        val mean = ts?.mean ?: emp!!.mean
+        val cv = ts?.cvPct ?: emp!!.cvPct
+        val basis = buildString {
+            append("میانگین ")
+            append(ts?.count ?: emp!!.count)
+            append(" مقدار معتبر از ")
+            append(rounds)
+            append(" دور اندازه‌گیری خودکار برای نرخ درخواستی ")
+            append(chosen.requestedRate)
+            append(" هرتز (")
+            append(if (ts != null) "مبنای رگرسیون AudioTimestamp" else "مبنای شمارش مستقل نمونه‌ها")
+            if (device.defaultCaptureRate == chosen.requestedRate) {
+                append(" — برابر نرخ پیش‌فرض مسیر ضبط این دستگاه")
+            }
+            append(")")
+        }
+        return FinalResult(
+            roundsCompleted = rounds,
+            primaryRate = chosen.requestedRate,
+            finalRateHz = mean,
+            finalRateRounded = Math.round(mean).toInt(),
+            valueCount = ts?.count ?: emp!!.count,
+            empMeanHz = emp?.mean ?: Double.NaN,
+            agreementPct = chosen.agreementPct,
+            cvPct = cv,
+            confidenceCode = conclusion.code,
+            confidenceLabel = conclusion.label,
+            basisText = basis,
+            deviceLine = "${device.brand} ${device.model} — Android ${device.androidVersion} (API ${device.apiLevel})"
+        )
+    }
+}
 
 /**
  * سیاست اعتبارسنجی هر تلاش و طبقه‌بندی نتیجه.

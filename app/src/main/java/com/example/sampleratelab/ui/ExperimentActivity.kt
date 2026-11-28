@@ -32,11 +32,17 @@ class ExperimentActivity : Activity() {
 
     private val permRequest = 42
     private lateinit var tvStage: TextView
+    private lateinit var tvPctBig: TextView
     private lateinit var pb: ProgressBar
     private lateinit var tvPct: TextView
+    private lateinit var tvDevice: TextView
     private lateinit var tvDetail: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvHint: TextView
+    private lateinit var heroCard: View
+    private lateinit var tvResultModel: TextView
+    private lateinit var tvResultRate: TextView
+    private lateinit var tvResultMeta: TextView
     private lateinit var tvLog: TextView
     private lateinit var btnCancel: Button
     private lateinit var btnGoReports: Button
@@ -50,11 +56,17 @@ class ExperimentActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_experiment)
         tvStage = findViewById(R.id.tvStage)
+        tvPctBig = findViewById(R.id.tvPctBig)
         pb = findViewById(R.id.pb)
         tvPct = findViewById(R.id.tvPct)
+        tvDevice = findViewById(R.id.tvDevice)
         tvDetail = findViewById(R.id.tvDetail)
         tvStatus = findViewById(R.id.tvStatus)
         tvHint = findViewById(R.id.tvHint)
+        heroCard = findViewById(R.id.heroCard)
+        tvResultModel = findViewById(R.id.tvResultModel)
+        tvResultRate = findViewById(R.id.tvResultRate)
+        tvResultMeta = findViewById(R.id.tvResultMeta)
         tvLog = findViewById(R.id.tvLog)
         btnCancel = findViewById(R.id.btnCancel)
         btnGoReports = findViewById(R.id.btnGoReports)
@@ -91,8 +103,10 @@ class ExperimentActivity : Activity() {
         val mode = intent.getStringExtra("mode") ?: "full"
         val settings = if (mode == "quick") ExperimentOrchestrator.Settings.quick()
         else ExperimentOrchestrator.Settings()
-        appendLog(if (mode == "quick") "شروع آزمایش سریع: نرخ ۴۸۰۰۰ هرتز، ۳ تکرار معتبر"
-        else "شروع آزمایش جامع: ${settings.rates.size} نرخ، حداقل ${settings.minValidReps} تکرار معتبر هر نرخ")
+        appendLog(
+            if (mode == "quick") "شروع آزمایش سریع: نرخ ۴۸۰۰۰ هرتز × ${settings.rounds} دور خودکار"
+            else "شروع آزمایش جامع: ${settings.rates.size} نرخ × ${settings.rounds} دور خودکار — بدون نیاز به هیچ تعامل دیگری"
+        )
         tvHint.text = getString(R.string.hint_move)
         tvHint.visibility = View.VISIBLE
         appendLog(getString(R.string.recording_active))
@@ -119,6 +133,20 @@ class ExperimentActivity : Activity() {
                 appendLog("نتایج در ${dir.name} ذخیره شد.")
                 appendLog("نتیجه‌گیری: ${report.conclusion.label}")
                 tvStage.text = getString(R.string.app_name) + " — پایان آزمایش"
+                // کارت نتیجه نهایی (بولد و هایلایت)
+                val fin = report.final
+                if (fin != null) {
+                    tvResultModel.text = fin.deviceLine
+                    tvResultRate.text = getString(R.string.result_rate_fmt, faNum(fin.finalRateRounded))
+                    val agreementPart = if (fin.agreementPct.isNaN()) ""
+                        else " — اختلاف دو روش: ${SampleRateMath.fmt(fin.agreementPct, 2)}٪"
+                    tvResultMeta.text = "میانگین ${faNum(fin.valueCount)} مقدار معتبر از ${faNum(fin.roundsCompleted)} دور خودکار — " +
+                        "وضعیت: ${fin.confidenceLabel}$agreementPart\n" + getString(R.string.result_adc_note)
+                    heroCard.visibility = View.VISIBLE
+                    appendLog(getString(R.string.result_rate_fmt, fin.finalRateRounded.toString()))
+                } else {
+                    appendLog("عدد نهایی موجود نیست: هیچ اندازه‌گیری معتبری ثبت نشد.")
+                }
                 // تولید PDF روی main thread با WebView
                 val pdfFile = File(dir, "report.pdf")
                 appendLog("در حال تولید گزارش PDF…")
@@ -139,9 +167,16 @@ class ExperimentActivity : Activity() {
         if (isFinishing || isDestroyed) return
         tvStage.text = ev.stage
         pb.progress = ev.overallPct
+        // درصد پیشرفت بزرگ و واقعی (بر اساس گام‌های انجام‌شده)
+        tvPctBig.text = faNum(ev.overallPct) + "٪"
         tvPct.text = "پیشرفت کل: ${ev.overallPct}٪ — ${SampleRateMath.fmt(ev.elapsedMs / 1000.0, 1)} ثانیه سپری شده"
+        // شناسایی خودکار گوشی — بولد و هایلایت‌شده
+        if (!ev.deviceLine.isNullOrBlank()) {
+            tvDevice.text = getString(R.string.device_identified_line, ev.deviceLine)
+            tvDevice.visibility = View.VISIBLE
+        }
         val ratePart = ev.currentRate?.let { "نرخ در حال آزمایش: ${it} هرتز — " } ?: ""
-        val repPart = if (ev.repIndex > 0) "تکرار ${ev.repIndex}/${ev.repTarget}" else ""
+        val repPart = if (ev.repIndex > 0) getString(R.string.round_progress_fmt, ev.repIndex, ev.repTarget) else ""
         tvDetail.text = "$ratePart$repPart\nموفق: ${ev.okCount} — ناموفق: ${ev.failCount}\n${ev.message}"
         tvStatus.text = "Timestamp: ${ev.timestampStatus}\nضبط: ${ev.recordStatus}\nکیفیت داده: ${ev.qualityStatus}"
         if (!ev.hint.isNullOrBlank()) {
@@ -150,6 +185,14 @@ class ExperimentActivity : Activity() {
             appendLog(ev.hint)
         }
         appendLog(ev.message)
+    }
+
+    /** تبدیل ارقام لاتین به فارسی برای نمایش */
+    private fun faNum(v: Int): String = faNum(v.toString())
+
+    private fun faNum(s: String): String {
+        val fa = charArrayOf('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹')
+        return s.map { if (it in '0'..'9') fa[it - '0'] else it }.joinToString("")
     }
 
     private fun appendLog(msg: String) {
