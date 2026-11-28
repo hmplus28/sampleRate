@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8"/>
+<title>روش‌شناسی و فرمول‌های محاسبات — Sample Rate Lab</title>
+<link rel="stylesheet" href="fonts.css"/>
+<style>
+
+@page { size: 720px 1020px; margin: 0; }
+
+:root {
+  --c-primary: #1a5fb4;   /* آبی اصلی — هم‌خانواده با رنگ برنامه */
+  --c-primary-d: #123e7c;
+  --c-primary-l: #5b8dc9;
+  --c-bg: #f5f8fc;
+  --c-card: #edf2f9;
+  --c-border: #c9d6e8;
+  --c-text: #1c2430;
+  --c-muted: #5a6572;
+}
+
+html, body {
+  margin: 0; padding: 0;
+  width: 720px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: 'Vazirmatn', 'DejaVu Sans', sans-serif;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+@media screen {
+  html { height: auto; display: flex; justify-content: center; background: #dfe6ef; }
+  body { transform-origin: top center; margin: 20px auto; box-shadow: 0 4px 30px rgba(18,62,124,.18); }
+}
+
+p, td, li { line-height: 1.85; text-align: justify; }
+
+/* ---------- جلد ---------- */
+.cover {
+  width: 720px; height: 1020px;
+  box-sizing: border-box;
+  break-after: page;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, var(--c-bg) 62%, #e9eff7 100%);
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 56px 60px;
+  position: relative;
+}
+.cover .deco-top { position:absolute; top:0; right:0; width:100%; height:10px; background:linear-gradient(90deg, var(--c-primary), var(--c-primary-l)); }
+.cover .deco-circle { position:absolute; top:64px; left:48px; width:150px; height:150px; border-radius:50%; border:2px solid var(--c-border); opacity:.55; }
+.cover .deco-circle-inner { position:absolute; top:96px; left:80px; width:86px; height:86px; border-radius:50%; background:var(--c-card); }
+.cover .uni { text-align:center; }
+.cover .uni img { height:118px; max-width:100%; object-fit:contain; }
+.cover .uni-name { margin-top:8px; font-size:13px; color:var(--c-muted); letter-spacing:.2px; }
+.cover .tag {
+  display:inline-block; margin:42px auto 0 auto; padding:6px 18px;
+  background:var(--c-primary); color:#fff; border-radius:999px; font-size:12.5px; font-weight:600;
+}
+.cover .title { margin-top:22px; text-align:center; font-size:40px; font-weight:900; color:var(--c-primary-d); line-height:1.45; }
+.cover .subtitle { margin-top:12px; text-align:center; font-size:16.5px; color:var(--c-muted); line-height:1.9; }
+.cover .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:26px; max-width:100%; }
+.cover .chip { padding:5px 14px; background:#fff; border:1px solid var(--c-border); border-radius:999px; font-size:12px; color:var(--c-primary-d); flex:0 1 auto; min-width:80px; text-align:center; }
+.cover .meta-card {
+  margin:40px auto 0 auto; width:100%; background:#fff; border:1px solid var(--c-border);
+  border-radius:14px; padding:18px 26px; box-sizing:border-box;
+  break-inside: avoid;
+}
+.cover .meta-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--c-border); font-size:14px; max-width:100%; }
+.cover .meta-row:last-child { border-bottom:none; }
+.cover .meta-row .k { color:var(--c-muted); }
+.cover .meta-row .v { color:var(--c-text); font-weight:600; }
+.cover .edition { position:absolute; bottom:44px; right:60px; left:60px; display:flex; justify-content:space-between; font-size:11.5px; color:var(--c-muted); border-top:2px solid var(--c-primary); padding-top:18px; }
+
+/* ---------- بدنه ---------- */
+.main-content { padding: 58px 62px 44px 62px; }
+
+.chapter-header { break-after: avoid; break-inside: avoid; margin-top: 28px; }
+.chapter-header:first-child { margin-top: 0; }
+.section-tag { display:inline-block; background:var(--c-primary); color:#fff; border-radius:6px; padding:2px 12px; font-size:12px; font-weight:600; }
+.section-title { font-size:23px; font-weight:800; color:var(--c-primary-d); margin-top:8px; }
+.chapter-header::after { content:''; display:block; height:3px; background:linear-gradient(90deg, var(--c-primary), transparent); border-radius:2px; margin:10px 0 14px 0; }
+
+.body-text { font-size:13.8px; margin: 0 0 11px 0; }
+.body-text b { color: var(--c-primary-d); }
+
+.formula {
+  break-inside: avoid;
+  background:#fff; border:1px solid var(--c-border); border-right:4px solid var(--c-primary);
+  border-radius:10px; padding:12px 18px; margin:12px 0 14px 0;
+}
+.formula .fx { direction:ltr; text-align:center; font-family:'DejaVu Sans', sans-serif; font-size:15.5px; color:var(--c-primary-d); line-height:1.9; }
+.formula .fx-desc { font-size:12.5px; color:var(--c-muted); margin-top:8px; text-align:center; line-height:1.8; }
+.fx i { font-style:italic; }
+
+.card {
+  break-inside: avoid;
+  background: var(--c-card);
+  border:1px solid var(--c-border);
+  border-radius:12px; padding:14px 18px; margin-bottom:14px;
+}
+.card .card-title { font-weight:700; font-size:14px; color:var(--c-primary-d); margin-bottom:6px; }
+.card .card-body { font-size:13.2px; }
+
+.note {
+  break-inside: avoid;
+  background:#fff8e6; border:1px solid #e4c97a; border-radius:10px;
+  padding:11px 16px; margin:12px 0 14px 0; font-size:12.8px; color:#6b5310;
+}
+.warn {
+  break-inside: avoid;
+  background:#fdeeee; border:1px solid #e3a7a7; border-radius:10px;
+  padding:11px 16px; margin:12px 0 14px 0; font-size:12.8px; color:#7c2020;
+}
+
+table { width:100%; border-collapse:collapse; margin:10px 0 16px 0; font-size:12.3px; break-inside:avoid; }
+table.allow-split { break-inside:auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background:#dfe9f5; color:var(--c-primary-d); border:1px solid var(--c-border); padding:7px 9px; font-weight:700; }
+td { border:1px solid var(--c-border); padding:6px 9px; }
+tbody tr:nth-child(odd) td { background:#fff; }
+tbody tr:nth-child(even) td { background:var(--c-card); }
+td.ltr, th.ltr { direction:ltr; text-align:center; font-family:'DejaVu Sans', sans-serif; }
+
+ul.tight { margin:6px 0 12px 0; padding-right:22px; padding-left:0; }
+ul.tight li { font-size:13.2px; margin-bottom:6px; text-align: right; }
+
+/* گام‌های اجرای آزمایش — تایم‌لاین عمودی */
+.steps { margin: 12px 0 16px 0; }
+.step {
+  break-inside: avoid; display:flex; align-items:flex-start; gap:14px; max-width:100%;
+  background:#fff; border:1px solid var(--c-border); border-radius:12px;
+  padding:11px 16px; margin-bottom:10px;
+}
+.step .num {
+  flex:0 0 auto; width:34px; height:34px; border-radius:50%;
+  background:var(--c-primary); color:#fff; font-weight:800; font-size:15px;
+  display:flex; align-items:center; justify-content:center; margin-top:2px;
+}
+.step .st-body { flex:1 1 auto; min-width:0; }
+.step .st-title { font-weight:700; font-size:13.6px; color:var(--c-primary-d); }
+.step .st-desc { font-size:12.6px; color:var(--c-muted); line-height:1.8; text-align: justify; }
+
+/* پایان */
+.ending {
+  width:720px; height:1020px; box-sizing:border-box; break-before:page; overflow:hidden;
+  background:linear-gradient(180deg,#e9eff7, #ffffff);
+  display:flex; flex-direction:column; justify-content:center; padding:70px 64px;
+  position:relative;
+}
+.ending .big { font-size:26px; font-weight:800; color:var(--c-primary-d); text-align:center; line-height:1.9; }
+.ending .sub { font-size:13.5px; color:var(--c-muted); text-align:center; margin-top:18px; line-height:2; }
+.ending .files { margin:34px auto 0 auto; width:100%; }
+.ending .files .frow { display:flex; justify-content:space-between; background:#fff; border:1px solid var(--c-border); border-radius:10px; padding:10px 18px; margin-bottom:8px; font-size:12.8px; max-width:100%; }
+.ending .files .fname { direction:ltr; font-family:'DejaVu Sans', sans-serif; color:var(--c-primary-d); text-align:right; }
+</style>
+</head>
+<body>
+
+<!-- ================= جلد ================= -->
+<div class="cover">
+  <div class="deco-top"></div>
+  <div class="deco-circle"></div>
+  <div class="deco-circle-inner"></div>
+  <div class="uni">
+    <img src="logo_uni.png" alt="دانشگاه آزاد اسلامی واحد میانه"/>
+    <div class="uni-name">دانشگاه آزاد اسلامی — واحد میانه</div>
+  </div>
+  <div style="text-align:center;"><span class="tag">سند روش‌شناسی آزمایشگاه</span></div>
+  <div class="title">روش‌شناسی و فرمول‌های<br/>محاسبات نرخ نمونه‌برداری</div>
+  <div class="subtitle">راهنمای علمی اندازه‌گیری و تحلیل نرخ جریان ضبط صوت در اندروید<br/>پروژه Sample Rate Lab — نسخه ۲.۰</div>
+  <div class="chips">
+    <span class="chip">۹ نرخ آزمایشی</span>
+    <span class="chip">۳ روش اندازه‌گیری مستقل</span>
+    <span class="chip">تحلیل آماری CI ۹۵٪</span>
+    <span class="chip">گزارش PDF / CSV / JSON</span>
+  </div>
+  <div class="meta-card">
+    <div class="meta-row"><span class="k">استاد درس</span><span class="v">دکتر خلیل‌زاده</span></div>
+    <div class="meta-row"><span class="k">تهیه‌کننده</span><span class="v">حمیدرضا مهرآبادی</span></div>
+    <div class="meta-row"><span class="k">بستر آزمایش</span><span class="v">گوشی‌های اندرویدی (minSdk 23 و بالاتر)</span></div>
+    <div class="meta-row"><span class="k">تاریخ تهیه</span><span class="v">آذر ۱۴۰۵ — نوامبر ۲۰۲۶ میلادی</span></div>
+  </div>
+  <div class="edition">
+    <span>Sample Rate Lab v2.0</span>
+    <span>محاسبات کاملاً محلی — بدون ارسال داده</span>
+  </div>
+</div>
+
+<!-- ================= بدنه ================= -->
+<div class="main-content">
+
+  <!-- فصل ۱ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۱</span>
+    <div class="section-title">هدف آزمایش و اصول بنیادین</div>
+  </div>
+  <p class="body-text">هدف این پروژه، اندازه‌گیری «نرخ واقعی جریان صوتی تحویل‌شده به اپلیکیشن» در مسیر ضبط اندروید و تفکیک دقیق آن از سه مفهوم مشابه است: نرخ درخواست‌شده، نرخ درج‌شده در هدر فایل WAV و نرخ خام ADC میکروفون. تجربه نشان می‌دهد این چهار عدد به‌سادگی با هم اشتباه گرفته می‌شوند و همین اشتباه، نتیجه‌گیری علمی را بی‌اعتبار می‌کند. بنابراین کل طراحی برنامه و همین سند، حول تفکیک صریح این مفاهیم و ارائه شواهد مستقل برای هر عدد گزارش‌شده سازمان یافته است.</p>
+  <p class="body-text">سه اصل غیرقابل مذاکره بر تمام محاسبات حاکم است: <b>اول</b>، هیچ عددی جعل نمی‌شود و هر مقدار غیرقابل دسترس با عبارت «نامشخص / در دسترس نیست» گزارش می‌شود؛ <b>دوم</b>، موفقیت ساخت AudioRecord به هیچ عنوان به معنی اثبات نرخ سخت‌افزاری ADC نیست؛ <b>سوم</b>، اختلاف میان روش‌های اندازه‌گیری پنهان نمی‌شود بلکه به‌عنوان اطلاعات ارزشمند در گزارش نمایش داده می‌شود. این اصول به برنامه اجازه می‌دهند نتیجه‌ای «قابل دفاع دانشگاهی» تولید کند، حتی وقتی شواهد ناقص یا ناپایدار هستند.</p>
+
+  <!-- فصل ۲ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۲</span>
+    <div class="section-title">تفکیک چهار مفهوم نرخ نمونه‌برداری</div>
+  </div>
+  <p class="body-text">قلب روش‌شناسی این آزمایشگاه، جدول زیر است. هر عددی که برنامه تولید می‌کند دقیقاً به یکی از سطرهای این جدول تعلق دارد و در گزارش نهایی نیز با همین برچسب ارائه می‌شود. این تفکیک مانع از آن می‌شود که مثلاً نرخ اعلام‌شده AudioRecord که یک «پیکربندی نرم‌افزاری» است، به‌اشتباه به‌عنوان نرخ خام ADC سخت‌افزار معرفی شود.</p>
+  <table>
+    <thead><tr><th style="width:12%">برچسب</th><th style="width:30%">مفهوم</th><th style="width:33%">روش تعیین</th><th style="width:25%">چه چیزی نیست</th></tr></thead>
+    <tbody>
+      <tr><td class="ltr">A</td><td>نرخ درخواستی (Requested)</td><td>پارامتر ورودی هنگام ساخت AudioRecord</td><td>هیچ اندازه‌گیری‌ای نیست</td></tr>
+      <tr><td class="ltr">B</td><td>نرخ جریان ضبط (Capture Stream)</td><td>اعلام AudioRecord + دو اندازه‌گیری مستقل (Timestamp و شمارش)</td><td>نرخ خام ADC نیست</td></tr>
+      <tr><td class="ltr">C</td><td>نرخ فایل WAV</td><td>خواندن مستقل هدر فایل (نه نمایش مقدار ذخیره‌شده)</td><td>شاهد مستقل سخت‌افزار نیست</td></tr>
+      <tr><td class="ltr">D</td><td>نرخ خام ADC</td><td>از API استاندارد قابل تعیین نیست</td><td>هیچ‌کدام از موارد بالا نیست</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>چرا ADC را گزارش نمی‌کنیم؟</b> زیرساخت صوتی اندروید (Audio HAL و DSP) معمولاً با یک نرخ ثابت سخت‌افزاری کار می‌کند و برای هر مسیر، تبدیل نرخ (Resampling) انجام می‌دهد. این فرایند پشت APIهای عمومی پنهان است؛ بنابراین مشاهده مقدار B یا C یا حتی فهرست نرخ‌های اعلامی AudioDeviceInfo، هیچ‌کدام اثبات ریاضی نرخ ADC نیستند. این جمله به‌صورت ثابت در نتیجه‌گیری هر گزارش درج می‌شود.</div>
+
+  <!-- فصل ۳ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۳</span>
+    <div class="section-title">جریان کامل اجرای آزمایش</div>
+  </div>
+  <p class="body-text">هر اجرای «آزمایش جامع» از شش گام تشکیل شده است. درصد پیشرفت نمایش‌داده‌شده در رابط کاربری از وزن این گام‌ها محاسبه می‌شود (شناسایی دستگاه ۲٪، سنجش محیط ۳٪، حلقه نرخ‌ها ۸۰٪، تشخیص پیشرفته و ذخیره ۱۵٪) و نه از یک شمارنده نمایشی. حلقه اصلی روی نرخ‌ها به‌صورت خودکار اجرا می‌شود؛ در هر تکرار، اعتبارسنجی و تصمیم‌گیری درباره ادامه یا توقف بر اساس معیارهای فصل ۸ انجام می‌گیرد.</p>
+  <div class="steps">
+    <div class="step"><div class="num">۱</div><div class="st-body"><div class="st-title">شناسایی دستگاه و قابلیت‌ها</div><div class="st-desc">خواندن Build، کرنل، ABI، دستگاه‌های ورودی از AudioDeviceInfo، نرخ‌ها و فرمت‌های اعلامی و کاوش «نرخ پیش‌فرض مسیر ضبط» با ساخت AudioRecord بدون تعیین نرخ.</div></div></div>
+    <div class="step"><div class="num">۲</div><div class="st-body"><div class="st-title">سنجش سطح صدای محیط</div><div class="st-desc">یک ضبط کوتاه برای تخمین RMS محیط؛ صرفاً برای راهنمای کاربر. سکوت محیط مانع اندازه‌گیری نرخ نیست و کاربر هرگز ملزم به تولید فرکانس خاص نمی‌شود.</div></div></div>
+    <div class="step"><div class="num">۳</div><div class="st-body"><div class="st-title">حلقه نرخ‌ها × تکرارها</div><div class="st-desc">برای هر نرخ از فهرست ۸۰۰۰ تا ۹۶۰۰۰ هرتز: ساخت AudioRecord با نرخ درخواستی، Warm-up، ضبط ~۲٫۵ ثانیه با نمونه‌گیری Timestamp هر ~۱۰۰ میلی‌ثانیه و شمارش فریم‌ها.</div></div></div>
+    <div class="step"><div class="num">۴</div><div class="st-body"><div class="st-title">اعتبارسنجی هر تلاش</div><div class="st-desc">فیلتر جفت‌های Timestamp نامعتبر، محاسبه سه نرخ، کنترل پوشش فریم و ثبت علت دقیق هر رد شدن در گزارش.</div></div></div>
+    <div class="step"><div class="num">۵</div><div class="st-body"><div class="st-title">تکرار تا پایداری یا سقف</div><div class="st-desc">حداقل ۵ تکرار معتبر با CV حداکثر ۰٫۵٪؛ در ناپایداری تا ۸ تلاش ادامه می‌یابد و معیار واقعی توقف در گزارش ثبت می‌شود.</div></div></div>
+    <div class="step"><div class="num">۶</div><div class="st-body"><div class="st-title">آزمایش‌های تشخیصی و خروجی‌ها</div><div class="st-desc">منبع‌های صدا (MIC / VOICE_RECOGNITION / UNPROCESSED)، کانال Stereo و امکان‌سنجی PCM Float در بخش جداگانه؛ سپس تولید JSON، CSV و گزارش PDF فارسی.</div></div></div>
+  </div>
+
+  <!-- فصل ۴ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۴</span>
+    <div class="section-title">روش ۱ — نرخ اعلام‌شده AudioRecord</div>
+  </div>
+  <p class="body-text">ساده‌ترین «داده» این آزمایش، مقداری است که سیستم پس از ساخت AudioRecord اعلام می‌کند: <span dir="ltr">audioRecord.sampleRate</span>. این عدد به‌عنوان «نرخ اعلام‌شده» ذخیره می‌شود و هرگز با نرخ درخواستی یکی گرفته نمی‌شود. اگر سیستم نرخ درخواستی را نپذیرد، یکی از سه حالت رخ می‌دهد: یا سازنده AudioRecord با استثنا ناموفق می‌شود، یا وضعیت INITIALIZED برنمی‌گردد، یا مسیر با نرخ دیگری «توافق» می‌شود. برنامه هر سه حالت را به‌صورت جداگانه ثبت و طبقه‌بندی می‌کند:</p>
+  <ul class="tight">
+    <li><b>پذیرفته‌شده به‌صورت اعلامی:</b> نرخ اعلام‌شده برابر نرخ درخواستی است. این فقط یعنی مسیر نرم‌افزاری با این نرخ ارائه شده، نه اینکه سخت‌افزار مستقیماً با همین نرخ نمونه‌برداری کرده باشد.</li>
+    <li><b>توافق متفاوت:</b> نرخ اعلام‌شده با درخواستی فرق دارد؛ احتمال تبدیل نرخ در HAL/DSP یا انتخاب نزدیک‌ترین نرخ پشتیبانی‌شده وجود دارد و در گزارش با همین عبارت ثبت می‌شود.</li>
+    <li><b>ایجاد ناموفق:</b> پس از دو شکست متوالی، آن نرخ از حلقه آزمایش خارج می‌شود و علت در گزارش ثبت می‌گردد؛ مقدار صفر یا خطا جعل نمی‌شود.</li>
+  </ul>
+
+  <!-- فصل ۵ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۵</span>
+    <div class="section-title">روش ۲ — رگرسیون خطی AudioTimestamp (روش اصلی)</div>
+  </div>
+  <p class="body-text">در طول هر تلاش، تقریباً هر ۱۰۰ میلی‌ثانیه یک‌بار از <span dir="ltr">AudioRecord.getTimestamp(..., TIMEBASE_MONOTONIC)</span> جفت مقدار (زمان نانوثانیه، شماره فریم) خوانده می‌شود. AudioTimestamp می‌گوید فرمِ شماره k، در چه لحظه‌ای از ساعت یکنواخت سیستم (CLOCK_MONOTONIC) ضبط شده است؛ یعنی مستقیم‌ترین اطلاعات زمانی درباره جریان تحویل‌شده به اپلیکیشن.</p>
+  <div class="card"><div class="card-title">الف — قواعد اعتبار جفت‌ها (قبل از هر محاسبه)</div>
+    <div class="card-body">هر جفت قبل از ورود به رگرسیون با چهار قاعده کنترل می‌شود و علت هر رد شدن در گزارش ذخیره می‌گردد: (۱) زمان باید اکیداً افزایشی و غیرصفر باشد؛ جفت تکراری یا عقب‌گردزده حذف می‌شود. (۲) شماره فریم نباید کاهش یابد؛ جفت با Δf=۰ (بدون به‌روزرسانی) حذف می‌شود. (۳) فاصله دو نمونه‌گیری کمتر از ۸۰ میلی‌ثانیه نباشد. (۴) نرخ لحظه‌ای بین دو جفت متوالی نباید بیش از ±۲۰٪ از نرخ اعلام‌شده منحرف باشد؛ در غیر این صورت «پرش مشکوک» ثبت و کنار گذاشته می‌شود تا رگرسیون خراب نشود.</div>
+  </div>
+  <div class="formula">
+    <div class="fx">Fs<sub>endpoint</sub> = (F<sub>2</sub> − F<sub>1</sub>) / ((T<sub>2</sub> − T<sub>1</sub>) / 10<sup>9</sup>)</div>
+    <div class="fx-desc">روش دو نقطه‌ای (اندپوینت) — فقط برای مقایسه گزارش می‌شود؛ چون کل برازش را به دو نقطه ابتدا و انتها وابسته می‌کند، به‌عنوان مبنای اصلی استفاده نمی‌شود.</div>
+  </div>
+  <div class="formula">
+    <div class="fx">Fs<sub>ts</sub> = slope = Σ(t<sub>i</sub> − t&#772;)(f<sub>i</sub> − f&#772;) / Σ(t<sub>i</sub> − t&#772;)<sup>2</sup></div>
+    <div class="fx-desc">رگرسیون خطی کمینه‌سازی مربعات (OLS) روی همه جفت‌های معتبر — شیب خط، بهترین برآورد نرخ است؛ عرض از مبدأ b = f&#772; − slope·t&#772; نشانه تعداد فریم‌های قبلی مسیر است.</div>
+  </div>
+  <div class="formula">
+    <div class="fx">R<sup>2</sup> = 1 − SS<sub>res</sub> / SS<sub>tot</sub> ,&nbsp;&nbsp; SS<sub>res</sub> = Σ(f<sub>i</sub> − ŷ<sub>i</sub>)<sup>2</sup> ,&nbsp;&nbsp; SS<sub>tot</sub> = Σ(f<sub>i</sub> − f&#772;)<sup>2</sup></div>
+    <div class="fx-desc">ضریب تعیین کیفیت برازش را می‌سنجد؛ برای یک مسیر صوتی سالم R² نزدیک ۱ است و افت آن نشانه پرش یا ناپایداری Timestamp است. حداقل ۳ جفت معتبر برای رگرسیون و حداقل ۱۰ جفت برای «مبنای معتبر Timestamp» لازم است.</div>
+  </div>
+  <div class="warn"><b>چرا رگرسیون به‌جای اندپوینت؟</b> در روش دو نقطه‌ای، یک پرش منفرد در اولین یا آخرین جفت مستقیماً به نرخ نهایی منتقل می‌شود؛ اما در رگرسیون OLS اثر هر نقطه منفرد با تقسیم بر مجموع مربعات انحراف‌های همه نقاط تعدیل می‌گردد. نتایج هر دو روش در کنار هم گزارش می‌شوند تا خواننده بتواند اختلاف را ببیند.</div>
+
+  <!-- فصل ۶ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۶</span>
+    <div class="section-title">روش ۳ — شمارش مستقل فریم‌ها</div>
+  </div>
+  <p class="body-text">روش دوم اندازه‌گیری مستقل، شمارش دقیق تعداد فریم‌های واقعاً تحویل‌شده از <span dir="ltr">AudioRecord.read()</span> نسبت به زمان ساعت سیستم است. زمان پنجره اندازه‌گیری با نانوثانیه ساعت یکنواخت (<span dir="ltr">SystemClock.elapsedRealtimeNanos</span>) گرفته می‌شود و مرحله Warm-up (~۳۰۰ میلی‌ثانیه که داده‌هایش دور ریخته می‌شود) از این پنجره جدا نگه داشته می‌شود تا تأخیر راه‌اندازی مسیر، نرخ را پایین نکشد.</p>
+  <div class="formula">
+    <div class="fx">Fs<sub>emp</sub> = N<sub>frames</sub> / (T<sub>end</sub> − T<sub>start</sub>)</div>
+    <div class="fx-desc">نرخ تجربی = تعداد کل فریم‌های خوانده‌شده در حلقه اصلی، تقسیم بر مدت واقعی پنجره اندازه‌گیری.</div>
+  </div>
+  <p class="body-text">این روش به «زمان‌بندی حلقه خواندن» هم وابسته است: اگر خواندن blocking طولانی شود یا بافر تهی بماند، زمانی که صرف انتظار شده در مخرج می‌ماند و نرخ پایین‌تر گزارش می‌شود. به همین دلیل پوشش فریم به‌صورت جداگانه کنترل می‌شود:</p>
+  <div class="formula">
+    <div class="fx">Coverage = N<sub>frames</sub> / (Fs<sub>declared</sub> × T<sub>measured</sub>) ≥ 0.90</div>
+    <div class="fx-desc">پوشش کمتر از ۹۰٪ یعنی احتمال underrun یا گم‌شدن داده؛ چنین تلاشی «نامعتبر» علامت‌گذاری و علت آن در گزارش ثبت می‌شود.</div>
+  </div>
+
+  <!-- فصل ۷ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۷</span>
+    <div class="section-title">مقایسه روش‌ها و علامت‌گذاری نتایج مشکوک</div>
+  </div>
+  <p class="body-text">دو روش اندازه‌گیری ماهیت متفاوتی دارند: رگرسیون Timestamp «زمان‌بندی اعلامی مسیر» را می‌سنجد و شمارش فریم‌ها «آنچه واقعاً به بافر اپ رسید» را. به همین دلیل هرگز میانگین کورکورانه‌ای بین این دو گرفته نمی‌شود؛ به‌جای آن اختلافشان به‌عنوان شاخص سلامت مسیر گزارش می‌شود. دو فرمول استاندارد مقایسه:</p>
+  <div class="formula">
+    <div class="fx">Dev% = 100 × (X<sub>measured</sub> − X<sub>ref</sub>) / X<sub>ref</sub></div>
+    <div class="fx-desc">درصد اختلاف جهت‌دار نسبت به مرجع (نرخ درخواستی یا اعلام‌شده).</div>
+  </div>
+  <div class="formula">
+    <div class="fx">RelDiff% = 100 × |A − B| / ((A + B) / 2)</div>
+    <div class="fx-desc">اختلاف مطلق نسبی بین دو روش؛ تا ۱٪ «توافق برای اطمینان بالا» و تا ۳٪ «اطمینان متوسط» تلقی می‌شود و بالاتر از آن، نتیجه مشکوک علامت‌گذاری می‌شود.</div>
+  </div>
+  <div class="note">اگر اختلاف نرخ اندازه‌گیری‌شده با نرخ اعلام‌شده سیستم از ۵٪ بیشتر شود، نتیجه مستقل از پایداری «مشوک» علامت‌گذاری می‌شود؛ این وضعیت معمولاً یعنی یکی از داده‌های سیستم یا اندازه‌گیری باید بازبینی شود و در نتیجه‌گیری صراحتاً ذکر می‌گردد.</div>
+
+  <!-- فصل ۸ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۸</span>
+    <div class="section-title">آماره‌های توصیفی، فاصله اطمینان و معیار توقف</div>
+  </div>
+  <p class="body-text">برای هر نرخ، مقادیر نرخ به‌دست‌آمده از تکرارهای معتبر جمع‌آوری و آماره‌های زیر محاسبه می‌شود. انحراف معیار «نمونه‌ای» با مخرج n−1 انتخاب شده چون تکرارها نمونه‌ای از اجراهای ممکن هستند و نه کل جامعه آماری.</p>
+  <div class="formula">
+    <div class="fx">x&#772; = Σx<sub>i</sub> / n &nbsp;&nbsp;|&nbsp;&nbsp; s = √( Σ(x<sub>i</sub> − x&#772;)<sup>2</sup> / (n − 1) ) &nbsp;&nbsp;|&nbsp;&nbsp; CV% = 100 × s / |x&#772;|</div>
+    <div class="fx-desc">میانگین، انحراف معیار نمونه‌ای و ضریب تغییرات — CV معیار اصلی «پایداری» است.</div>
+  </div>
+  <div class="formula">
+    <div class="fx">CI<sub>95%</sub> = x&#772; ± t(0.975, n−1) × s / √n</div>
+    <div class="fx-desc">فاصله اطمینان ۹۵٪ با توزیع t-استیودنت؛ برای n ≤ ۳۰ کوانتایل از جدول ثابت خوانده می‌شود (مثلاً t(4)=2.776) و برای n > ۳۰ از تقریب نرمال 1.96. فرض‌ها: استقلال تقریبی تکرارها و توزیع تقریباً نرمال؛ این فرض‌ها در خود گزارش ذکر می‌شوند.</div>
+  </div>
+  <div class="card"><div class="card-title">معیارهای توقف تکرار (قابل توضیح و نمایش به کاربر)</div>
+    <div class="card-body">تکرارها زمانی پایان می‌یابند که «۵ تکرار معتبر به دست آمده و CV ≤ ۰٫۵٪ باشد» — یا «حداکثر ۸ تلاش مصرف شده و پایداری به آستانه نرسیده است» — یا «ایجاد AudioRecord دو بار ناموفق بوده و این نرخ در مسیر ورودی پذیرفته نشده است». متن دقیق معیار رخ‌داده در هر گزارش درج می‌شود تا مسیر تصمیم‌گیری کاملاً قابل بازبینی باشد.</div>
+  </div>
+
+  <!-- فصل ۹ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۹</span>
+    <div class="section-title">تحلیل کیفیت سیگنال ورودی</div>
+  </div>
+  <p class="body-text">موازات اندازه‌گیری نرخ، نمونه‌های PCM دریافتی (۱۶-bit، نرمال‌شده به بازه [−1,+1] با تقسیم بر ۳۲۷۶۸) در یک پاس جریانی تحلیل می‌شوند تا کیفیت ورودی و شرایط آزمایش مستند شود. شاخص‌ها و فرمول‌ها:</p>
+  <div class="formula">
+    <div class="fx">RMS = √( Σx<sup>2</sup> / N ) &nbsp;&nbsp;|&nbsp;&nbsp; Peak = max|x| &nbsp;&nbsp;|&nbsp;&nbsp; DC = Σx / N</div>
+    <div class="fx-desc">سطح مؤثر، بیشینه دامنه و بایاس DC؛ DC سالم باید نزدیک صفر باشد و انحراف بزرگ آن نشانه مشکل مسیر آنالوگ است.</div>
+  </div>
+  <div class="formula">
+    <div class="fx">Clip% = N(|x| ≥ 0.999938) / N × 100 &nbsp;&nbsp;|&nbsp;&nbsp; Silence% = N(|x| &lt; 0.01) / N × 100 &nbsp;&nbsp;|&nbsp;&nbsp; Zero% = N(x = 0) / N × 100</div>
+    <div class="fx-desc">درصد نمونه‌های اشباع (نزدیک ۳۲۷۶۷/۳۲۷۶۸)، درصد سکوت با آستانه −۴۰dBFS و درصد فریم‌های دقیقاً صفر (نشانه مسیر بی‌داده).</div>
+  </div>
+  <p class="body-text">برای پایش تغییرات سطح در طول آزمایش، RMS در پنجره‌های ۲۰۰ میلی‌ثانیه‌ای محاسبه و «درصد تغییرات سطح» از بیشینه و کمینه پنجره‌ها به دست می‌آید؛ همچنین «نسبت سطح فعال به ساکت» به‌صورت تخمینی از مقایسه ۱۰ مک درصدیل بالایی و پایینی RMS پنجره‌ها با مقیاس لگاریتمی گزارش می‌شود.</p>
+  <div class="warn"><b>محدودیت صریح SNR:</b> SNR قطعی میکروفون بدون منبع صوت کالیبره و بدون دانستن نویز پس‌زمینه واقعی، از این آزمایش قابل استخراج نیست. بنابراین مقدار گزارش‌شده فقط «نسبت سطح فعال به ساکت همان جلسه» است و هرگز به‌عنوان SNR سازنده میکروفون معرفی نمی‌شود.</div>
+
+  <!-- فصل ۱۰ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۱۰</span>
+    <div class="section-title">فایل WAV — ساختار، اعتبارسنجی و مقایسه با جریان</div>
+  </div>
+  <p class="body-text">فایل WAV در قالب استاندارد RIFF/WAVE با هدر ۴۴ بایتی PCM نوشته می‌شود؛ اما نکته مهم، خواندنِ مستقل آن است: برنامه هرگز ن-rate فایل را از متغیر ذخیره‌سازی نمایش نمی‌دهد، بلکه هدر را از روی بایت‌های واقعی فایل تجزیه و اعتبارسنجی می‌کند. جدول ساختار هدر:</p>
+  <table>
+    <thead><tr><th style="width:14%">آفست</th><th style="width:26%">فیلد</th><th style="width:60%">توضیح</th></tr></thead>
+    <tbody>
+      <tr><td class="ltr">0–3</td><td class="ltr">"RIFF"</td><td>امضای کانتینر RIFF</td></tr>
+      <tr><td class="ltr">4–7</td><td class="ltr">ChunkSize</td><td>۳۶ + اندازه بخش داده؛ باید برابر اندازه فایل منهای ۸ باشد</td></tr>
+      <tr><td class="ltr">8–11</td><td class="ltr">"WAVE"</td><td>نوع فرمت کانتینر</td></tr>
+      <tr><td class="ltr">12–15</td><td class="ltr">"fmt "</td><td>شروع بلوک فرمت</td></tr>
+      <tr><td class="ltr">20–21</td><td class="ltr">AudioFormat</td><td>1 = PCM، 3 = IEEE Float، 0xFFFE = Extensible</td></tr>
+      <tr><td class="ltr">22–23</td><td class="ltr">NumChannels</td><td>تعداد کانال (اینجا ۱ = Mono)</td></tr>
+      <tr><td class="ltr">24–27</td><td class="ltr">SampleRate</td><td>نرخ درج‌شده در فایل — همان که مستقل خوانده می‌شود</td></tr>
+      <tr><td class="ltr">28–31</td><td class="ltr">ByteRate</td><td>باید مساوی SampleRate × BlockAlign باشد</td></tr>
+      <tr><td class="ltr">32–33</td><td class="ltr">BlockAlign</td><td>باید مساوی Channels × Bits/8 باشد</td></tr>
+      <tr><td class="ltr">34–35</td><td class="ltr">BitsPerSample</td><td>عمق بیت (اینجا ۱۶)</td></tr>
+      <tr><td class="ltr">36–43</td><td class="ltr">"data" + Size</td><td>بلوک داده و اندازه اعلام‌شده آن</td></tr>
+    </tbody>
+  </table>
+  <div class="formula">
+    <div class="fx">Frames = DataBytes / BlockAlign &nbsp;&nbsp;|&nbsp;&nbsp; Duration = Frames / SampleRate<sub>header</sub></div>
+    <div class="fx-desc">تعداد فریم و مدت فایل مستقیماً از داده واقعی فایل محاسبه می‌شود؛ اگر BlockAlign مضرب صحیحی از داده باقی نگذارد، فریم ناقص ثبت می‌شود.</div>
+  </div>
+  <p class="body-text">اعتبارسنجی شامل پیمایش همه chunkها (تحمل فایل‌های دارای LIST و padding فرد)، کنترل هم‌خوانی ByteRate با SampleRate×BlockAlign، کنترل هم‌خوانی اندازه اعلام‌شده Data با بایت‌های واقعی موجود در فایل و تشخیص فایل ناقص است. سپس نرخ هدر با نرخ جریان مقایسه می‌شود و سه سناریو متمایز می‌گردد:</p>
+  <ul class="tight">
+    <li><b>هم‌خوانی کامل:</b> نرخ هدر برابر نرخ اعلام‌شده جریان و مدت فایل هم‌خوان با مدت اندازه‌گیری است — شواهدی از Resampling در مسیر ذخیره دیده نمی‌شود.</li>
+    <li><b>نرخ متفاوت با مدت هم‌خوان:</b> احتمال تبدیل واقعی نرخ در مسیر ذخیره یا HAL؛ چون تعداد فریم با نرخ هدر مدت درستی می‌سازد.</li>
+    <li><b>نرخ متفاوت با مدت ناهم‌خوان:</b> احتمال برچسب‌گذاری غلط هدر؛ در این حالت داده‌ها با نرخ هدر مدت درستی نمی‌سازند و این صراحتاً اعلام می‌شود.</li>
+  </ul>
+  <div class="note">حتی وقتی همه این کنترل‌ها سالم باشند، نرخ هدر WAV همچنان «برچسب فایل» است و اثباتی برای نرخ ADC محسوب نمی‌شود؛ این یادآوری در بخش ۵ گزارش نهایی تکرار می‌گردد.</div>
+
+  <!-- فصل ۱۱ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۱۱</span>
+    <div class="section-title">طبقه‌بندی نتیجه‌گیری نهایی</div>
+  </div>
+  <p class="body-text">نتیجه‌گیری هر گزارش فقط می‌تواند در یکی از وضعیت‌های جدول زیر باشد؛ انتخاب وضعیت کاملاً مکانیکی و بر اساس آستانه‌های ثابت انجام می‌شود، نه بر اساس سلیقه یا انتظار. به این ترتیب دو گزارش از دو دستگاه با داده‌های مشابه، نتیجه‌بندی یکسانی می‌گیرند.</p>
+  <table>
+    <thead><tr><th style="width:26%">وضعیت</th><th style="width:42%">شرط</th><th style="width:32%">معنا</th></tr></thead>
+    <tbody>
+      <tr><td>اطمینان بالا</td><td class="ltr">CV ≤ 0.5% و RelDiff ≤ 1%</td><td>نرخ جریان ضبط با شواهد قوی اندازه‌گیری شد</td></tr>
+      <tr><td>اطمینان متوسط</td><td class="ltr">CV ≤ 1.5% و RelDiff ≤ 3%</td><td>نتیجه قابل استناد اما با پراکندگی بیشتر</td></tr>
+      <tr><td>ناپایدار</td><td class="ltr">CV > 1.5% یا RelDiff > 3%</td><td>باید در شرایط بهتر تکرار شود</td></tr>
+      <tr><td>داده ناکافی</td><td class="ltr">no valid attempt</td><td>هیچ اندازه‌گیری معتبری به دست نیامد</td></tr>
+    </tbody>
+  </table>
+  <p class="body-text">در همه حالت‌ها، جمله ثابت درباره ADC در انتهای نتیجه‌گیری تکرار می‌شود: «نرخ خام ADC میکروفون از طریق APIهای استاندارد اندروید مستقیماً قابل مشاهده نیست و نتایج این آزمایش فقط نرخ جریان تحویل‌شده به اپلیکیشن را توصیف می‌کند». به علاوه، هر گزارش فهرست کامل «آنچه اندازه‌گیری شده / خوانده شده / از هدر استخراج شده» و محدودیت‌های روش را در بخش تحلیل علمی خود دارد تا خواننده بدون مراجعه به کد، مرز شواهد را بداند.</p>
+
+  <!-- فصل ۱۲ -->
+  <div class="chapter-header">
+    <span class="section-tag">فصل ۱۲</span>
+    <div class="section-title">جدول ثابت‌های پیکربندی و نگاشت به کد</div>
+  </div>
+  <p class="body-text">همه آستانه‌های تصمیم‌گیری به‌صورت ثابت‌های مستند در کد نگهداری می‌شوند تا تغییرشان با پذیرش آگاهانه همراه باشد و هر عدد گزارش‌شده قابل ردیابی به یک ثابت مشخص باشد. جدول زیر نگاشت ثابت‌ها به فایل‌های پروژه است:</p>
+  <table class="allow-split">
+    <thead><tr><th style="width:34%">ثابت</th><th style="width:16%">مقدار</th><th style="width:50%">محل تعریف</th></tr></thead>
+    <tbody>
+      <tr><td class="ltr">MIN_TIMESTAMP_PAIRS</td><td class="ltr">10</td><td class="ltr">core/Experiment.kt — ValidationPolicy</td></tr>
+      <tr><td class="ltr">MIN_FRAME_COVERAGE</td><td class="ltr">0.90</td><td class="ltr">core/Experiment.kt — ValidationPolicy</td></tr>
+      <tr><td class="ltr">STABLE_CV_PCT</td><td class="ltr">0.5</td><td class="ltr">core/Experiment.kt — ValidationPolicy</td></tr>
+      <tr><td class="ltr">AGREEMENT_HIGH_PCT</td><td class="ltr">1.0</td><td class="ltr">core/Experiment.kt — ValidationPolicy</td></tr>
+      <tr><td class="ltr">AGREEMENT_MEDIUM_PCT</td><td class="ltr">3.0</td><td class="ltr">core/Experiment.kt — ValidationPolicy</td></tr>
+      <tr><td class="ltr">SUSPICIOUS_DECLARED_DIFF_PCT</td><td class="ltr">5.0</td><td class="ltr">core/Experiment.kt — ValidationPolicy</td></tr>
+      <tr><td class="ltr">jumpTolerance (Timestamp)</td><td class="ltr">±20%</td><td class="ltr">core/TimestampAnalyzer.kt — Config</td></tr>
+      <tr><td class="ltr">minIntervalMs (Timestamp)</td><td class="ltr">80 ms</td><td class="ltr">core/TimestampAnalyzer.kt — Config</td></tr>
+      <tr><td class="ltr">warmupMs / attemptDurationMs</td><td class="ltr">300 / 2500 ms</td><td class="ltr">core/ExperimentOrchestrator.kt — Settings</td></tr>
+      <tr><td class="ltr">minValidReps / maxAttempts</td><td class="ltr">5 / 8</td><td class="ltr">core/ExperimentOrchestrator.kt — Settings</td></tr>
+      <tr><td class="ltr">silenceThreshold / clipThreshold</td><td class="ltr">0.01 / 0.999938</td><td class="ltr">core/SignalQuality.kt</td></tr>
+      <tr><td class="ltr">windowMs (کیفیت)</td><td class="ltr">200 ms</td><td class="ltr">core/SignalQuality.kt</td></tr>
+    </tbody>
+  </table>
+  <p class="body-text">تمام توابع ریاضی فصل‌های ۵ تا ۹ به‌صورت «خالص» و بدون وابستگی اندرویدی پیاده‌سازی شده‌اند تا روی JVM با داده‌های ساختگی معلوم آزمون شوند. مجموعه ۳۵ تست واحد پروژه، صحت رگرسیون با داده بدون نویز و با نویز، فیلتر جفت‌های نامعتبر، آماره‌ها با مقادیر محاسبه‌شده دستی، ساختار هدر WAV در آفست‌های استاندارد، تشخیص فایل ناقص/خراب، و قواعد طبقه‌بندی را پوشش می‌دهد و این سند را با کد هم‌بسته نگه می‌دارد.</p>
+
+</div>
+
+<!-- ================= پایان ================= -->
+<div class="ending">
+  <div class="deco-top" style="position:absolute;top:0;right:0;width:100%;height:10px;background:linear-gradient(90deg,#1a5fb4,#5b8dc9);"></div>
+  <div class="big">هر عدد، یک روش و یک سطح اطمینان مشخص</div>
+  <div class="sub">این سند همراه گزارش‌های تولیدی برنامه Sample Rate Lab است؛<br/>
+  برای هر اجرا، فایل JSON شامل تمام داده خام است تا محاسبات این سند مستقلاً بازتولید و بازبینی شود.</div>
+  <div class="files">
+    <div class="frow"><span>گزارش PDF فارسی (این قالب، تولیدی برنامه)</span><span class="fname">report.pdf</span></div>
+    <div class="frow"><span>نتایج خام تک‌تک تلاش‌ها</span><span class="fname">results.csv</span></div>
+    <div class="frow"><span>تمام اطلاعات ساختاریافته و سری‌های زمانی Timestamp</span><span class="fname">report.json</span></div>
+    <div class="frow"><span>فایل نمونه صوتی (فقط با انتخاب کاربر)</span><span class="fname">wav_*.wav</span></div>
+  </div>
+  <div class="sub" style="margin-top:40px;">حمیدرضا مهرآبادی — آزمایشگاه پردازش سیگنال، دانشگاه آزاد اسلامی واحد میانه — آذر ۱۴۰۵</div>
+</div>
+
+</body>
+</html>
